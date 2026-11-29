@@ -171,7 +171,7 @@ Similarly, an interpreter reads instructions in a form it understands and helps 
 
 
 ### How all these concepts connect in Java
-When you write a Java program and run it, the process looks like this:
+When we write a Java program and run it, the process looks like this:
 
 ![img.png](JavaConcepts.png)
 

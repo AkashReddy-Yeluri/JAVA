@@ -42,7 +42,7 @@ Typically, Java source code is compiled into bytecode first. The JVM executes th
 
 ## Final Revision Notes
 
-These are the key points you should retain from this topic.
+These are the key points to retain from this topic.
 
 | Term | Remember this |
 |---|---|
