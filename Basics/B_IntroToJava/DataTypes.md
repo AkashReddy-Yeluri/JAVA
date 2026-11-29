@@ -284,7 +284,7 @@ System.out.println(marks[0][0]); // 80
 System.out.println(marks[1][2]); // 80
 ```
 
-3. Classes
+#### 3. Classes
 
    A class defines the properties (data) and behaviours (methods) that its objects can have
 
