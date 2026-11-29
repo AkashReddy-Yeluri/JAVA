@@ -9,3 +9,4 @@
 - [OperatorsQuestions](OperatorsQuestions.md)
 - [ConditionalStatements](ConditionalStatements.md)
 - [Loops and Nested loops](Loops_NestedLoops.md)
+- [Loops questions](Loops_NextedLoops_Questions.md)
