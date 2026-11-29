@@ -7,3 +7,5 @@
 - [Type conversion & Type casting](TypeConversion_TypeCasting.md)
 - [Operators](Operators.md)
 - [OperatorsQuestions](OperatorsQuestions.md)
+- [ConditionalStatements](ConditionalStatements.md)
+- [Loops and Nested loops](Loops_NestedLoops.md)
