@@ -714,3 +714,29 @@ Java supports special characters using escape sequences.
 | `'\''` | Single quote |
 | `'\"'` | Double quote |
 | `'\\'` | Backslash |
+
+
+### Wrapper classes
+
+Every primitive type has a corresponding wrapper class.
+
+| Primitive Data Type | Wrapper Class |
+|---|---|
+| `byte` | `Byte` |
+| `short` | `Short` |
+| `int` | `Integer` |
+| `long` | `Long` |
+| `float` | `Float` |
+| `double` | `Double` |
+| `char` | `Character` |
+| `boolean` | `Boolean` |
+
+Example:
+```java
+int amount = 12;          // Primitive type
+Integer amount = 12;   // Wrapper class (object)
+```
+
+Java automatically converts between primitives and their corresponding wrapper objects using:
+- Autoboxing: Primitive → Wrapper object.
+- Unboxing: Wrapper object → Primitive.
