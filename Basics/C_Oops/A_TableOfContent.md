@@ -7,5 +7,6 @@
 - [Access modifiers](AccessModifiers.md)
 - [Encapsulation](Encapsulation.md)
 - [Encapsulation Questions](EncapsulationQuestions.md)
-
+- [Inheritance](Inheritance.md)
+- [Inheritance Questions](InheritanceQuestions.md)
 
