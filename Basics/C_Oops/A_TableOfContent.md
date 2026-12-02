@@ -5,6 +5,7 @@
 - [Constructors Questions](ConstructorQuestions.md)
 - [Keywords](Keywords.md)
 - [Access modifiers](AccessModifiers.md)
-
+- [Encapsulation](Encapsulation.md)
+- [Encapsulation Questions](EncapsulationQuestions.md)
 
 
