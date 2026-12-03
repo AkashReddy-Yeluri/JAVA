@@ -9,4 +9,5 @@
 - [Encapsulation Questions](EncapsulationQuestions.md)
 - [Inheritance](Inheritance.md)
 - [Inheritance Questions](InheritanceQuestions.md)
-
+- [Polymorphism](Polymorphism.md)
+- [Polymorphism Questions](PolymorphismQuestions.md)
