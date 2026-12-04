@@ -14,3 +14,5 @@
 - [Overloading & Overriding](Overloading_&_Overriding.md)
 - [Abstraction](Abstraction.md)
 - [Abstraction Questions](AbstractionQuestions.md)
+- [Initialization](Initialization.md)
+- [Initialization Questions](InitializationQuestions.md)
