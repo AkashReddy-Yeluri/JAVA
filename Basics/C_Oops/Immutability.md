@@ -614,26 +614,83 @@ Interview distinction:
 Immutability is one way to achieve thread safety, not the only way.
 
 ### Safe object design
+Immutability is one part of safe object design.
 
+Safe object design means creating classes that protect their internal state, validate input, control access, and maintain valid object conditions throughout their lifetime.
 
+How?
 
+#### Validate constructor arguments
+An object should not be created in an invalid state.
 
+Example:
+```java
+public final class EmployeeBadge {
 
+    private final int badgeNumber;
+    private final String holderName;
 
+    public EmployeeBadge(int badgeNumber, String holderName) {
 
+        if (badgeNumber <= 0) {
+            throw new IllegalArgumentException(
+                    "Badge number must be positive"
+            );
+        }
 
+        if (holderName == null || holderName.isBlank()) {
+            throw new IllegalArgumentException(
+                    "Holder name cannot be empty"
+            );
+        }
 
+        this.badgeNumber = badgeNumber;
+        this.holderName = holderName;
+    }
+}
+```
+Now invalid objects cannot be constructed through this constructor.
 
+#### Keep fields private
+`private final String email;`
 
+Do not expose fields directly:
+`public String email; // Avoid`
 
+Private fields allow the class to control access to its state.
 
+#### Avoid exposing mutable internal objects
+Avoid:
+```java
+public List<String> getPermissions() {
+    return permissions;
+}
+```
+Prefer returning a defensive copy or an unmodifiable snapshot.
 
+#### Prefer immutable value objects
+Examples include:
+- Date of birth.
+- Money amount and currency.
+- Geographic coordinates.
+- Configuration values.
+- Document metadata.
+- User identification details.
 
+Example:
+```java
+import java.math.BigDecimal;
+import java.util.Currency;
 
+public record Money(BigDecimal amount, Currency currency) {
 
-
-
-
-
-
-
+    public Money {
+        if (amount == null || currency == null) {
+            throw new IllegalArgumentException(
+                    "Amount and currency are required"
+            );
+        }
+    }
+}
+```
+BigDecimal and Currency are immutable types, so sharing them is safe.
