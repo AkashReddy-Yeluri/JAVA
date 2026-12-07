@@ -821,6 +821,7 @@ It means:
 When code reuse or behavior sharing is required, prefer composing objects when inheritance does not represent a genuine IS-A relationship.
 
 It does NOT mean that inheritance should never be used.
+
 Why is this principle recommended?
 1. Loose coupling
 
