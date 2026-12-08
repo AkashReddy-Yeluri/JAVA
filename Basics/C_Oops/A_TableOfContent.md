@@ -19,3 +19,6 @@
 - [Package](Package.md)
 - [Object Relationships](ObjectRelationships.md)
 - [Immutability](Immutability.md)
+- [Immutability Questions](ImmutabilityQuestions.md)
+- [SOLID Principles](SOLID_Principles.md)
+- [SOLID Principles Questions](SOLID_Principles_Questions.md)
