@@ -420,42 +420,291 @@ Remember:
 A class can compile successfully and still violate LSP.
 
 ### Interface Segregation Principle (ISP)
+Clients should not be forced to depend on methods they do not use. 
 
+In simple terms:
 
+Instead of creating one large interface containing many unrelated methods, create smaller interfaces with focused responsibilities.
 
+#### Understanding the problem
+Imagine a document management system.
 
+Different document devices or services may support different operations:
+- Print.
+- Scan.
+- Fax.
 
+A developer creates one large interface.
+```java
+public interface MultiFunctionDevice {
 
+    void print();
 
+    void scan();
 
+    void fax();
+}
+```
+Now consider a basic printer that only prints.
+```java
+public class BasicPrinter implements MultiFunctionDevice {
 
+    @Override
+    public void print() {
+        System.out.println("Printing document");
+    }
 
+    @Override
+    public void scan() {
+        throw new UnsupportedOperationException();
+    }
 
+    @Override
+    public void fax() {
+        throw new UnsupportedOperationException();
+    }
+}
+```
+What is wrong?
 
+The basic printer is forced to implement methods it does not support.
 
+It has to provide meaningless implementations or throw exceptions.
 
+This is a violation of ISP.
 
+Let's apply ISP and solve this:
 
+Split the large interface into smaller interfaces.
 
+Printer.java
+```java
+public interface Printer {
 
+    void print();
+}
+```
 
+Scanner.java
+```java
+public interface Scanner {
 
+    void scan();
+}
+```
 
+FaxMachine.java
+```java
+public interface FaxMachine {
 
+    void fax();
+}
+```
+Now a basic printer only implements what it needs.
+```java
+public class BasicPrinter implements Printer {
 
+    @Override
+    public void print() {
+        System.out.println("Printing document");
+    }
+}
+```
+A multifunction device can implement all three.
+```java
+public class OfficeMachine
+        implements Printer, Scanner, FaxMachine {
 
+    @Override
+    public void print() {
+        System.out.println("Printing document");
+    }
 
+    @Override
+    public void scan() {
+        System.out.println("Scanning document");
+    }
 
+    @Override
+    public void fax() {
+        System.out.println("Sending fax");
+    }
+}
+```
+![img.png](ISP.png)
 
+**Note**: ISP prevents unnecessary dependencies and avoids forcing implementations to support irrelevant operations.
 
+### Dependency Inversion Principle (DIP)
+High-level modules should not depend directly on low-level modules. Both should depend on abstractions.
 
+Also:
 
+Abstractions should not depend on details. Details should depend on abstractions.
 
+This is one of the most important SOLID principles for enterprise Java development.
 
+#### Let's understand high-level and low-level modules
 
+Consider a notification system.
 
+A high-level module contains business logic:
 
+**_NotificationService_** — decides when and why a notification should be sent.
 
+A low-level module contains implementation details:
 
+**_EmailSender_** — knows how to send an email.
+
+The business logic should not be tightly coupled to one specific email implementation.
+
+#### Understanding the problem
+```java
+public class EmailSender {
+
+    public void sendEmail(String message) {
+        System.out.println("Sending email: " + message);
+    }
+}
+```
+```java
+public class NotificationService {
+
+    private EmailSender emailSender =
+            new EmailSender();
+
+    public void notifyUser(String message) {
+        emailSender.sendEmail(message);
+    }
+}
+```
+Here, NotificationService directly creates and depends on EmailSender.
+
+What if the business wants to support SMS?
+
+We may end up modifying NotificationService.
+```java
+public class NotificationService {
+
+    private EmailSender emailSender = new EmailSender();
+    private SmsSender smsSender = new SmsSender();
+
+    public void notifyUser(String type, String message) {
+
+        if (type.equals("EMAIL")) {
+            emailSender.sendEmail(message);
+        }
+        else if (type.equals("SMS")) {
+            smsSender.sendSms(message);
+        }
+    }
+}
+```
+Now the high-level class depends on concrete low-level implementations.
+
+This creates tight coupling.
+
+Let's solve this by Applying DIP:
+
+Introduce an abstraction:
+
+NotificationChannel.java
+```java
+public interface NotificationChannel {
+
+    void send(String message);
+}
+```
+Now create implementations.
+
+EmailChannel.java
+```java
+public class EmailChannel implements NotificationChannel {
+
+    @Override
+    public void send(String message) {
+        System.out.println("Sending email: " + message);
+    }
+}
+```
+SmsChannel.java
+```java
+public class SmsChannel implements NotificationChannel {
+
+    @Override
+    public void send(String message) {
+        System.out.println("Sending SMS: " + message);
+    }
+}
+```
+The high-level module depends on the interface.
+
+NotificationService.java
+```java
+public class NotificationService {
+
+    private final NotificationChannel notificationChannel;
+
+    public NotificationService(
+            NotificationChannel notificationChannel) {
+
+        this.notificationChannel = notificationChannel;
+    }
+
+    public void notifyUser(String message) {
+        notificationChannel.send(message);
+    }
+}
+```
+
+Usage:
+```java
+NotificationChannel channel = new EmailChannel();
+
+NotificationService service =
+        new NotificationService(channel);
+
+service.notifyUser("Your document is ready");
+```
+
+for SMS:
+```java
+NotificationChannel channel = new SmsChannel();
+
+NotificationService service =
+        new NotificationService(channel);
+
+service.notifyUser("Your document is ready");
+```
+Notice what changed.
+
+NotificationService does not know whether the notification is sent through email or SMS.
+
+It only knows about NotificationChannel
+
+(We have same implementation for notification channel in our code base tooo)
+![img.png](DIP.png)
+
+#### What is Dependency Injection?
+You may have noticed this constructor:
+```java
+public NotificationService(
+        NotificationChannel notificationChannel) {
+
+    this.notificationChannel = notificationChannel;
+}
+```
+The dependency is provided from outside instead of being created inside the class.
+
+This is called Dependency Injection (DI).
+
+Dependency Inversion and Dependency Injection are related, but they are not the same
+
+| Dependency Inversion (DIP) | Dependency Injection (DI) |
+|---|---|
+| Design principle | Implementation technique |
+| Encourages dependency on abstractions | Supplies dependencies from outside |
+| Reduces coupling | Helps achieve loose coupling |
+| Architectural concept | Object construction and wiring mechanism |
 
 

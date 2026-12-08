@@ -55,6 +55,45 @@ A subclass should not strengthen the parent's preconditions.
 
 A subclass should not weaken the parent's postconditions.
 
+Q: Does ISP mean every interface should have one method?
 
+Answer NO
+
+ISP does not mean every method needs a separate interface.
+
+The goal is to group methods that belong together and are used by the same kinds of clients.
+
+For example:
+```java
+public interface DocumentReader {
+
+    void open();
+
+    void read();
+
+    void close();
+}
+```
+These methods belong together because they represent a coherent document-reading capability.
+
+There is no reason to split them into three separate interfaces just to make them smaller.
+
+Q: What is the difference between SRP and OCP?
+
+Answer:
+
+SRP focuses on separating responsibilities. OCP focuses on extending functionality without repeatedly modifying existing stable code.
+
+Q: Does OCP conflict with SRP?
+
+Answer:
+
+No. SRP helps isolate responsibilities, while OCP helps extend those responsibilities without unnecessary modification. They complement each other.
+
+Q: Why does DIP improve unit testing?
+
+Answer:
+
+A service depending on an interface can receive a mocked implementation during tests. This allows the business logic to be tested independently of databases, email providers, or external services.
 
 
