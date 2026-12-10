@@ -547,7 +547,7 @@ This is called multi-catch and was introduced in Java 7.
 
 Use it when different exceptions require the same handling logic.
 
-You cannot use exception types that are related by inheritance in the same multi-catch declaration.
+we cannot use exception types that are related by inheritance in the same multi-catch declaration.
 
 For example, this is invalid:
 ```java
@@ -832,5 +832,635 @@ Execution flow:
 
 
 ### Exception propagation
+Exception propagation is the process through which an exception moves from the method where it occurs to its calling methods until a suitable catch block handles it.
+
+In Java, if a method encounters an exception and does not handle it, the exception is passed to its caller.
+
+If that caller also does not handle it, the exception moves further up the call stack.
+
+This continues until:
+- A matching catch block handles the exception, or
+- The exception reaches the top of the thread's call stack without being handled.
+
+In the second case, the thread terminates because of the uncaught exception.
+
+Understanding method calls and the call stack:
+
+Before understanding exception propagation, we need to understand the call stack.
+
+The call stack is a memory structure used by a thread to keep track of method calls.
+
+Whenever a method is called, Java creates a stack frame for that method.
+
+A stack frame generally contains information such as:
+- Method parameters.
+- Local variables.
+- Intermediate computation information.
+- Return information.
+
+When a method finishes executing, its stack frame is removed.
+
+Java follows the LIFO principle:
+
+**Last In, First Out.**
+
+Example: Normal method execution
+```java
+public class Application {
+
+    public static void main(String[] args) {
+
+        methodA();
+    }
+
+    public static void methodA() {
+
+        methodB();
+    }
+
+    public static void methodB() {
+
+        methodC();
+    }
+
+    public static void methodC() {
+
+        System.out.println("Inside method C");
+    }
+}
+```
+Execution sequence:
+1. JVM starts main().
+2. main() calls methodA().
+3. methodA() calls methodB().
+4. methodB() calls methodC().
+5. methodC() executes and finishes.
+6. Control returns to methodB().
+7. Control returns to methodA().
+8. Control returns to main().
+
+#### How exception propagation works
+```java
+public class Application {
+
+    public static void main(String[] args) {
+
+        methodA();
+    }
+
+    public static void methodA() {
+
+        methodB();
+    }
+
+    public static void methodB() {
+
+        methodC();
+    }
+
+    public static void methodC() {
+
+        int result = 10 / 0;
+    }
+}
+```
+Here, methodC() throws ArithmeticException.
+
+But none of the methods handle it.
+
+What happens?
+1. The exception occurs inside methodC().
+2. Java checks whether methodC() has a matching catch block.
+3. There is no matching catch block.
+4. The exception propagates to methodB().
+5. Java checks methodB() for a matching catch block.
+6. There is no matching catch block.
+7. It propagates to methodA().
+8. It then propagates to main().
+9. If no handler is found, the exception reaches the thread's uncaught exception handler.
+
+
+The thread terminates.
+![img.png](ExceptionPropogation.png)
+
+**Note**: Exception propagation does not mean Java executes the remaining statements in each method. Once an exception leaves a method, its remaining normal statements are skipped.
+
+#### Handling an exception in an intermediate method
+An exception does not necessarily need to reach the top-level method.
+
+Any method in the call chain can handle it.
+
+Let's modify the previous example.
+```java
+public class Application {
+
+    public static void main(String[] args) {
+
+        methodA();
+
+        System.out.println("Application continues");
+    }
+
+    public static void methodA() {
+
+        methodB();
+    }
+
+    public static void methodB() {
+
+        try {
+
+            methodC();
+
+        } catch (ArithmeticException e) {
+
+            System.out.println("Exception handled in methodB");
+        }
+
+        System.out.println("MethodB completed");
+    }
+
+    public static void methodC() {
+
+        int result = 10 / 0;
+    }
+}
+```
+O/p:
+```text
+Exception handled in methodB
+MethodB completed
+Application continues
+```
+Why?
+- methodC() throws the exception.
+- methodB() catches it.
+- Once handled, normal execution resumes after the try-catch construct in methodB().
+- methodA() and main() continue normally.
+
+This is the fundamental idea behind exception propagation.
+
+#### Exception propagation with checked exceptions
+An important distinction:
+
+Checked exceptions cannot be propagated without satisfying Java's compile-time exception rules.
+
+Consider:
+```java
+import java.io.IOException;
+
+public class DocumentService {
+
+    public void readDocument() {
+
+        throw new IOException("Unable to read document");
+    }
+}
+```
+This does not compile.
+
+Why?
+
+IOException is a checked exception. The method must catch it or declare it.
+
+Correct version:
+```java
+import java.io.IOException;
+
+public class DocumentService {
+
+    public void readDocument() throws IOException {
+
+        throw new IOException("Unable to read document");
+    }
+}
+```
+Now the exception can propagate to the calling method, provided that caller also handles or declares it.
+
+Example:
+```java
+import java.io.IOException;
+
+public class Application {
+
+    public static void main(String[] args) {
+
+        try {
+
+            DocumentService service = new DocumentService();
+
+            service.readDocument();
+
+        } catch (IOException e) {
+
+            System.out.println("Document reading failed");
+        }
+    }
+}
+```
+
+#### What about unchecked exceptions?
+Unchecked exceptions do not require throws declarations.
+```java
+public class Calculator {
+
+    public void calculate() {
+
+        int result = 10 / 0;
+    }
+}
+```
+This compiles even though it can throw ArithmeticException.
+
+If nobody catches it, it propagates automatically.
+
+| Feature | Checked Exception | Unchecked Exception |
+|---|---|---|
+| Can propagate? | Yes | Yes |
+| Must declare or catch in each applicable method? | Yes | No |
+| Must caller catch it? | No, caller may declare it using `throws` instead | No |
+| Propagation at runtime | Yes | Yes |
+
+
+### Exception handling boundaries
+An exception handling boundary is a point in an application where an exception is deliberately caught, processed, translated, or converted into an appropriate response.
+
+Different application layers have different responsibilities.
+
+Consider a typical Java application:
+```text
+Client / Browser
+       |
+       v
+Controller Layer
+       |
+       v
+Service Layer
+       |
+       v
+Repository Layer
+       |
+       v
+Database
+```
+
+Let's understand where exceptions should normally be handled.
+
+**_Repository layer_**
+
+The repository communicates with the database.
+
+Its responsibility is to execute database operations.
+
+For example:
+```java
+public class DocumentRepository {
+
+    public void saveDocument() throws SQLException {
+
+        // Database insert operation
+    }
+}
+```
+The repository may allow an exception to propagate to the service layer.
+
+It should not catch an exception merely to print a message and continue as if the operation succeeded.
+
+**_Service layer_**
+The service layer contains business logic.
+
+It may:
+- Handle failures when it can meaningfully recover.
+- Translate technical exceptions into meaningful application exceptions.
+- Roll back or coordinate transactions through the application's transaction-management mechanism.
+- Allow exceptions to propagate when another layer is responsible for handling them.
+  
+ 
+Example:
+```java
+public class DocumentService {
+
+    private DocumentRepository repository;
+
+    public void saveDocument() {
+
+        try {
+
+            repository.saveDocument();
+
+        } catch (SQLException e) {
+
+            throw new IllegalStateException(
+                    "Unable to save document",
+                    e
+            );
+        }
+    }
+}
+```
+Here, the service translates a low-level database exception into a higher-level unchecked exception.
+
+Notice the second constructor argument, e. This preserves the original exception as the cause.
+
+We will study this in more detail when we cover custom exceptions and exception best practices.
+
+**_Controller layer_**
+
+The controller is close to the external client.
+
+Its responsibility may include converting an application failure into an appropriate HTTP response.
+
+Exception boundaries in a layered application
+
+| Layer | Typical Responsibility |
+|---|---|
+| Repository | Performs data access and exposes meaningful data-access failures. |
+| Service | Applies business rules, recovers where possible, and translates exceptions when appropriate. |
+| Controller | Converts application failures into suitable client responses. |
+| Global Exception Handler | Centralizes API error responses and logging. |
+
+**Note**: There is no universal rule that every exception must be caught in the controller. Handle exceptions where you have enough context to make a meaningful decision.
+
+#### Exception chaining
+Exception chaining means wrapping one exception inside another while preserving the original exception as its cause.
+
+Why is this useful?
+
+Suppose the repository throws SQLException.
+
+The service layer may not want to expose database-specific implementation details to its callers.
+
+Instead, it can throw a meaningful application-level exception while retaining the original cause.
+```java
+public class DocumentService {
+
+    public void saveDocument() {
+
+        try {
+            // Database operation
+        } catch (SQLException e) {
+
+            throw new IllegalStateException("Document could not be saved", e);
+        }
+    }
+}
+```
+Here:
+- IllegalStateException is the new exception.
+- SQLException is the original cause.
+- The original exception is preserved for debugging.
+
+We can retrieve the original exception using:
+```java
+catch (IllegalStateException e) {
+
+    Throwable originalCause = e.getCause();
+
+    System.out.println(originalCause);
+}
+```
+This is different from throwing a new exception without preserving the original cause.
+
+Bad example:
+```java
+catch (SQLException e) {
+
+    throw new RuntimeException("Save failed");
+}
+```
+The original cause is lost.
+
+Better:
+```java
+catch (SQLException e) {
+
+    throw new RuntimeException("Save failed", e);
+}
+```
+
+### Custom Exceptions in Java
+The real-world applications often have business-specific failure conditions that cannot be clearly represented by generic Java exceptions.
+
+For example, consider a document management application.
+
+It may encounter situations such as:
+- A document does not exist.
+- A document is already archived.
+- A user does not have permission to access a document.
+- A document cannot be modified because it is locked.
+- A document has an invalid approval status.
+
+Java does not provide built-in exceptions specifically for these business conditions.
+
+We can create our own exceptions to represent them.
+
+These are called custom exceptions or user-defined exceptions.
+
+**_Definition_**: A custom exception is an exception class created by a developer to represent a specific application or business-related failure.
+
+#### How to create a custom exception
+Creating a custom exception generally involves three steps.
+
+Step 1: Create a class that extends an exception class.
+
+Step 2: Define constructors to accept meaningful messages and, when appropriate, an underlying cause.
+
+Step 3: Throw the custom exception when the relevant condition occurs.
+
+General syntax:
+```java
+public class MyCustomException extends Exception {
+
+    public MyCustomException(String message) {
+        super(message);
+    }
+}
+```
+Here:
+- MyCustomException is our custom exception.
+- extends Exception makes it a checked exception.
+- super(message) passes the message to the parent Exception class.
+
+Let's understand the two types of custom exceptions.
+
+**_Custom checked exceptions_**
+
+A custom checked exception is created by extending Exception directly or another checked exception class.
+
+Because it is checked, the compiler requires the method to handle it or declare it using throws.
+
+**Example: Document approval failure**
+
+Suppose a document cannot be approved because it has not completed the verification process.
+
+This is a business-specific condition.
+
+We can create a custom checked exception.
+
+Step 1: Create the exception class
+```java
+public class DocumentApprovalException extends Exception {
+
+    public DocumentApprovalException(String message) {
+        super(message);
+    }
+}
+```
+Because it extends Exception rather than RuntimeException, it is checked.
+
+Step 2: Throw the exception from the service
+```java
+public class DocumentService {
+
+    public void approveDocument(boolean verified)
+            throws DocumentApprovalException {
+
+        if (!verified) {
+
+            throw new DocumentApprovalException(
+                "Document must be verified before approval"
+            );
+        }
+
+        System.out.println("Document approved successfully");
+    }
+}
+```
+Notice:
+```java
+throws DocumentApprovalException
+```
+The method declares the checked exception.
+
+Step 3: Handle the exception in the caller
+```java
+public class Application {
+
+    public static void main(String[] args) {
+
+        DocumentService service = new DocumentService();
+
+        try {
+
+            service.approveDocument(false);
+
+        } catch (DocumentApprovalException e) {
+
+            System.out.println(e.getMessage());
+        }
+    }
+}
+```
+Output:
+```text
+Document must be verified before approval
+```
+Execution flow
+1. main() calls approveDocument(false).
+2. The service checks whether the document is verified.
+3. Since it is not verified, it throws DocumentApprovalException.
+4. The exception propagates to main().
+
+**_Custom unchecked exceptions_**
+
+A custom unchecked exception is created by extending RuntimeException.
+
+The compiler does not require methods to catch or declare it.
+
+Example: Document is already archived
+
+Suppose an application does not allow users to modify archived documents.
+
+Attempting to modify an archived document violates the application's object or business state.
+
+We can create a custom unchecked exception.
+
+Step 1: Create the exception class
+```java
+public class DocumentAlreadyArchivedException
+        extends RuntimeException {
+
+    public DocumentAlreadyArchivedException(String message) {
+        super(message);
+    }
+}
+```
+
+Step 2: Throw it from the service
+```java
+public class DocumentService {
+
+    public void modifyDocument(boolean archived) {
+
+        if (archived) {
+
+            throw new DocumentAlreadyArchivedException(
+                "Archived documents cannot be modified"
+            );
+        }
+
+        System.out.println("Document modified successfully");
+    }
+}
+```
+
+Step 3: Handle it if necessary
+```java
+public class Application {
+
+    public static void main(String[] args) {
+
+        DocumentService service = new DocumentService();
+
+        try {
+
+            service.modifyDocument(true);
+
+        } catch (DocumentAlreadyArchivedException e) {
+
+            System.out.println(e.getMessage());
+        }
+    }
+}
+```
+
+Output:
+```text
+Archived documents cannot be modified
+```
+Notice that the service method does not need a throws declaration.
+
+This is because DocumentAlreadyArchivedException extends RuntimeException.
+
+### **Checked vs Unchecked Custom Exceptions**
+
+| Feature | Custom Checked Exception | Custom Unchecked Exception |
+|---|---|---|
+| Parent class | `Exception` | `RuntimeException` |
+| Compiler enforcement | Yes | No |
+| Must handle or declare? | Yes | No |
+| Typical purpose | Failure the caller should explicitly consider | Invalid state, argument, or business invariant |
+| Example | `DocumentApprovalException` | `DocumentAlreadyArchivedException` |
+
+Remember:
+```java
+public class MyCheckedException extends Exception {
+}
+```
+
+```java
+public class MyUncheckedException extends RuntimeException {
+}
+```
+The parent class determines the exception category.
+
+
+
+
+
+
+
+
+
 
 
