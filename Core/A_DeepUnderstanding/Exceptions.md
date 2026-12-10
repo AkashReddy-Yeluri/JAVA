@@ -1755,38 +1755,427 @@ public interface Closeable extends AutoCloseable {
 **Note:** Every `Closeable` is an `AutoCloseable`, but not every `AutoCloseable` is a `Closeable`.
 
 #### Managing multiple resources
+In real applications, we often use multiple resources together.
+
+Consider a banking application retrieving a customer's transaction history.
+
+It needs:
+1. A database connection.
+2. A prepared statement.
+3. A result set.
+
+Try-with-resources allows us to declare all three in a single try statement.
+
+Syntax
+```java
+try (
+    ResourceType resource1 = new ResourceType();
+    ResourceType resource2 = new ResourceType()
+) {
+
+    // Use resources
+
+}
+```
+Resources are separated using semicolons.
+
+Example: Multiple custom banking resources
+```java
+class BankConnection implements AutoCloseable {
+
+    public BankConnection() {
+        System.out.println("Bank connection opened");
+    }
+
+    @Override
+    public void close() {
+        System.out.println("Bank connection closed");
+    }
+}
+
+class TransactionQuery implements AutoCloseable {
+
+    public TransactionQuery() {
+        System.out.println("Transaction query initialized");
+    }
+
+    @Override
+    public void close() {
+        System.out.println("Transaction query closed");
+    }
+}
+
+public class BankingApplication {
+
+    public static void main(String[] args) {
+
+        try (
+            BankConnection connection = new BankConnection();
+            TransactionQuery query = new TransactionQuery()
+        ) {
+            System.out.println("Fetching transaction history...");
+        }
+    }
+}
+```
+O/p:
+```text
+Bank connection opened
+Transaction query initialized
+Fetching transaction history...
+Transaction query closed
+Bank connection closed
+```
+Why is the closing order reversed?
+
+Resources are closed in the reverse order of their declaration.
+
+This is called Last In, First Out (LIFO).
+
+| Order | Operation |
+|---:|---|
+| 1 | Connection opened |
+| 2 | Query initialized |
+| 3 | Query closed |
+| 4 | Connection closed |
+
+The last resource opened is the first resource closed.
+
+This is important because one resource may depend on another.
+
+For example:
+- A ResultSet depends on a PreparedStatement.
+- A PreparedStatement depends on a Connection.
+
+Therefore, it is good to close the result set first, then the statement, and finally the connection.
+
+#### Existing resources in try-with-resources (Java 9)
+Normally, we declare a resource inside the parentheses.
+```java
+try (BufferedReader reader = new BufferedReader(new FileReader("bank-statement.txt"))) {
+
+    System.out.println(reader.readLine());
+
+}
+```
+But Java 9 introduced the ability to use an existing resource variable in try-with-resources.
+
+The variable must be final or effectively final.
+
+Example:
+```java
+BufferedReader reader =
+        new BufferedReader(
+                new FileReader("bank-statement.txt"));
+
+try (reader) {
+    System.out.println(reader.readLine());
+}
+```
+Here, we do not declare a new variable inside the parentheses.
+
+We reuse the existing variable.
+
+#### Suppressed exceptions
+Let's understand the problem first.
+
+Imagine a banking application processing a transaction.
+
+Two things happen:
+- The transaction processing operation throws an exception.
+- The resource's close() method also throws an exception.
+
+Which exception should Java report?
+
+The exception from the transaction processing operation is generally more important because it represents the original failure.
+
+The exception from close() should not hide it.
+
+Java handles this using suppressed exceptions.
+
+Example
+```java
+import java.io.IOException;
+
+class BankTransactionResource implements AutoCloseable {
+
+    public void processTransaction() throws IOException {
+
+        throw new IOException(
+                "Transaction processing failed"
+        );
+    }
+
+    @Override
+    public void close() throws IOException {
+
+        throw new IOException(
+                "Unable to release transaction resource"
+        );
+    }
+}
+
+public class BankingApplication {
+
+    public static void main(String[] args) {
+
+        try (
+            BankTransactionResource resource =
+                    new BankTransactionResource()
+        ) {
+
+            resource.processTransaction();
+
+        } catch (Exception e) {
+
+            System.out.println(
+                    "Main exception: " + e.getMessage()
+            );
+
+            for (Throwable suppressed : e.getSuppressed()) {
+
+                System.out.println(
+                        "Suppressed exception: "
+                                + suppressed.getMessage()
+                );
+            }
+        }
+    }
+}
+```
+Output:
+```text
+Main exception: Transaction processing failed
+Suppressed exception: Unable to release transaction resource
+```
+Let's Understand the execution step by step
+1. BankTransactionResource is created.
+2. The try block starts.
+3. resource.processTransaction() throws an IOException.
+4. Java starts closing the resource.
+5. resource.close() also throws an IOException.
+6. Java preserves the transaction-processing exception as the primary exception.
+7. Java attaches the closing exception as a suppressed exception.
+8. The catch block receives the primary exception.
+
+![img.png](SuppressedException.png)
+
+#### How do we retrieve suppressed exceptions?
+Java provides: `getSuppressed()`
+
+It returns an array of Throwable objects containing the suppressed exceptions.
+
+`Throwable[] suppressedExceptions = e.getSuppressed();`
+
+We can loop through them:
+```java
+for (Throwable suppressed : e.getSuppressed()) {
+
+    System.out.println(suppressed.getMessage());
+}
+```
+**_Note_**: If we only print e.getMessage(), we will see the primary exception's message, not the suppressed exception's message. Inspect getSuppressed() or print the full stack trace to examine them.
 
 
+#### What if the try block succeeds but close() fails?
+This is another tricky situation.
+
+Suppose the transaction-processing operation completes successfully, but closing the resource throws an exception.
+
+In this case, there is no primary exception from the try block.
+
+Therefore, the exception from close() itself is thrown.
+
+Example
+```java
+import java.io.IOException;
+
+class BankTransactionResource implements AutoCloseable {
+
+    public void processTransaction() {
+
+        System.out.println("Transaction processed successfully");
+    }
+
+    @Override
+    public void close() throws IOException {
+
+        throw new IOException(
+                "Unable to close transaction resource"
+        );
+    }
+}
+
+public class BankingApplication {
+
+    public static void main(String[] args) {
+
+        try (
+            BankTransactionResource resource =
+                    new BankTransactionResource()
+        ) {
+
+            resource.processTransaction();
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "Exception: " + e.getMessage()
+            );
+        }
+    }
+}
+```
+O/P:
+```text
+Transaction processed successfully
+Exception: Unable to close transaction resource
+```
+#### **Understand the Two Scenarios**
+
+| Scenario | Result |
+|---|---|
+| Try block throws, close succeeds | Try-block exception is thrown. |
+| Try block throws, close throws | Try-block exception is primary; close exception is suppressed. |
+| Try block succeeds, close throws | Close exception is thrown. |
+| Try block succeeds, close succeeds | No exception. |
+
+#### Difference between getSuppressed() and getCause()
+Both methods help us understand exceptions, but they serve different purposes.
+
+**_getCause()_**
+
+Returns the underlying exception that caused the current exception.
+
+This is commonly used in exception chaining.
+```java
+try {
+
+    throw new SQLException(
+            "Bank database connection failed"
+    );
+
+} catch (SQLException e) {
+
+    throw new RuntimeException(
+            "Unable to retrieve account details",
+            e
+    );
+}
+```
+Here:
+- Outer exception: RuntimeException
+- Cause: SQLException
+
+We can retrieve it using: `e.getCause();`
+
+**_getSuppressed()_**
+
+Returns exceptions that occurred during resource cleanup while another exception was already being thrown.
+
+| Feature | `getCause()` | `getSuppressed()` |
+|---|---|---|
+| Purpose | Identifies the underlying cause of an exception. | Identifies additional suppressed failures. |
+| Common usage | Exception chaining | Try-with-resources |
+| Return type | `Throwable` | `Throwable[]` |
+| Number | At most one direct cause | Zero or more suppressed exceptions |
+
+**Note**: Cause and suppressed exceptions represent different relationships. A suppressed exception is not necessarily the cause of the primary exception.
 
 
+### Practical example: JDBC with try-with-resources
+Imagine a banking application that retrieves a customer's transaction history.
 
+A typical JDBC flow uses:
+- Connection
+- PreparedStatement
+- ResultSet
 
+Complete example
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 
+public class TransactionRepository {
 
+    public static void main(String[] args) {
 
+        String url =
+                "jdbc:sqlserver://localhost:1433;"
+                + "databaseName=BankDB;"
+                + "encrypt=true;"
+                + "trustServerCertificate=true";
 
+        String username = "db_user";
+        String password = "db_password";
 
+        String sql =
+                "SELECT transaction_id, amount, transaction_type "
+                + "FROM transactions "
+                + "WHERE account_id = ?";
 
+        try (
+            Connection connection =
+                    DriverManager.getConnection(
+                            url, username, password
+                    );
 
+            PreparedStatement statement =
+                    connection.prepareStatement(sql)
+        ) {
 
+            statement.setInt(1, 1001);
 
+            try (ResultSet resultSet = statement.executeQuery()) {
 
+                while (resultSet.next()) {
 
+                    int transactionId =
+                            resultSet.getInt("transaction_id");
 
+                    double amount =
+                            resultSet.getDouble("amount");
 
+                    String type =
+                            resultSet.getString("transaction_type");
 
+                    System.out.println(
+                            transactionId + " - "
+                            + amount + " - "
+                            + type
+                    );
+                }
+            }
 
+        } catch (SQLException e) {
 
+            System.out.println(
+                    "Unable to retrieve transaction history: "
+                    + e.getMessage()
+            );
+        }
+    }
+}
+```
+What happens here?
+1. A database connection is established.
+2. A prepared statement is created.
+3. The account ID is supplied as a parameter.
+4. The SQL query executes.
+5. A result set is returned.
+6. Records are read using resultSet.next().
+7. The result set is closed when its inner try block ends.
+8. The prepared statement is closed when its outer try block ends.
+9. Finally, the database connection is closed.
 
+Closing order:
+The effective resource closing order is:
+1. ResultSet
+2. PreparedStatement
+3. Connection
 
-
-
-
-
-
-
-
-
-
-
+This is important because dependent resources should be released before the resources they depend on.
 
