@@ -1454,6 +1454,332 @@ public class MyUncheckedException extends RuntimeException {
 ```
 The parent class determines the exception category.
 
+### Resource management in Java
+A resource is something an application acquires and uses that must be released after use.
+
+Unlike ordinary Java objects, some objects hold external resources such as database connections, file handles, and network connections that should not remain occupied unnecessarily.
+
+#### **Common Examples of Resources**
+
+| Resource | Purpose | What Happens If Not Closed? |
+|---|---|---|
+| `FileInputStream` | Reads file data. | File handle may remain occupied. |
+| `BufferedReader` | Reads text efficiently. | Underlying stream may remain open. |
+| `Connection` | Connects to a database. | Database connection remains occupied. |
+| `Statement` | Executes SQL statements. | Database resources may remain occupied. |
+| `ResultSet` | Holds query results. | Database cursor/resources may remain occupied. |
+| `Socket` | Enables network communication. | Network connection may remain open. |
+
+#### Why should we close resources?
+Imagine a banking application that opens a database connection whenever a customer checks their account balance.
+
+```java
+Connection connection = DriverManager.getConnection(url, username, password);
+
+// Retrieve account balance
+
+connection.close();
+```
+The close() method releases the database connection.
+
+But what happens if an exception occurs before connection.close()?
+```java
+Connection connection =
+        DriverManager.getConnection(url, username, password);
+
+int balance = 10000;
+
+int result = balance / 0; // ArithmeticException
+
+connection.close(); // Never executed
+```
+When the exception occurs, normal execution stops. Therefore, connection.close() is never reached.
+
+This can cause a resource leak.
+
+#### What is a resource leak?
+A resource leak happens when an application acquires a resource but fails to release it properly.
+
+For example, if database connections are repeatedly left open:
+- Available database connections may become exhausted.
+- New requests may fail to obtain connections.
+- Application performance may degrade.
+- The application may eventually fail to process database requests.
+
+**_Note_**: Garbage collection does not guarantee that external resources are released immediately. We should explicitly manage resources.
+
+#### Traditional resource cleanup using try-finally
+Before Java 7, developers commonly used try-finally to ensure resources were closed.
+
+_Example_: Banking database connection
+```java
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.SQLException;
+
+public class BankingApplication {
+
+    public static void main(String[] args) {
+
+        Connection connection = null;
+
+        try {
+
+            connection = DriverManager.getConnection(
+                    "jdbc:sqlserver://localhost:1433;databaseName=BankDB;encrypt=true;trustServerCertificate=true",
+                    "db_user",
+                    "db_password"
+            );
+
+            System.out.println("Database connected successfully");
+
+        } catch (SQLException e) {
+
+            System.out.println("Database operation failed");
+
+        } finally {
+
+            if (connection != null) {
+
+                try {
+                    connection.close();
+                    System.out.println("Connection closed");
+
+                } catch (SQLException e) {
+                    System.out.println("Unable to close connection");
+                }
+            }
+        }
+    }
+}
+```
+How does this work?
+1. Initially, connection is null.
+2. The try block attempts to establish a database connection.
+3. The application performs its database operation.
+4. Whether the operation succeeds or an exception occurs, the finally block executes during ordinary Java control flow.
+5. The connection is closed if it was successfully initialized.
+
+#### Problems with traditional try-finally
+**Problem 1: Too much code**
+
+We must manually check whether the resource is null and close it.
+
+**Problem 2: Multiple resources become complicated**
+
+Consider a banking transaction query that uses:
+- Connection
+- PreparedStatement
+- ResultSet
+
+We need to close all three resources carefully, generally in reverse order.
+
+**Problem 3: Closing exceptions can hide the original exception**
+
+Suppose:
+- The SQL query throws an exception.
+- Closing the connection also throws an exception.
+
+If the cleanup code is not written carefully, the closing exception may replace the original SQL exception.
+
+Java introduced try-with-resources to make resource management easier and safer.
+
+#### What is try-with-resources
+Try-with-resources is a Java feature introduced in Java 7 that automatically closes resources after they have been used.
+
+Instead of manually calling close(), we declare resources inside the parentheses of the try statement.
+
+Syntax:
+```java
+try (ResourceType resource = new ResourceType()) {
+
+    // Use the resource
+
+} catch (Exception e) {
+
+    // Handle exception
+}
+```
+The resource is automatically closed when execution leaves the try block.
+
+**Example: Reading a bank statement**
+
+Suppose a banking application receives a text file containing transaction details and needs to read it.
+```java
+import java.io.BufferedReader;
+import java.io.FileReader;
+import java.io.IOException;
+
+public class BankStatementReader {
+
+    public static void main(String[] args) {
+
+        try (BufferedReader reader = new BufferedReader(new FileReader("bank-statement.txt"))) {
+            String line;
+
+            while ((line = reader.readLine()) != null) {
+                System.out.println(line);
+            }
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "Unable to read bank statement: " + e.getMessage()
+            );
+        }
+    }
+}
+```
+What happens internally?
+1. Java creates the BufferedReader.
+2. Execution enters the try block.
+3. The application reads the bank statement.
+4. The try block finishes.
+5. Java automatically calls reader.close().
+6. If closing fails, Java handles the exception according to try-with-resources rules.
+
+We don't need to write: `reader.close();`
+
+Java takes care of it.
+
+**_Note_**: The resource is automatically closed when the try block exits normally or because of an `exception`, `return`, or `break`.
+
+
+### AutoCloseable interface
+
+(Just think in the all the logics that are being executed in try How does Java know which resources should be automatically closed?)
+
+The Answer is AutoCloseable interface
+
+It was introduced in Java7
+
+```java
+public interface AutoCloseable {
+
+    void close() throws Exception;
+}
+```
+Any class that implements AutoCloseable can be used as a resource in try-with-resources.
+
+The close() method contains the cleanup logic.
+
+_Example_: Custom banking resource
+
+Imagine a banking application has a custom transaction processor that temporarily holds resources while processing a transaction.
+
+We can make that class implement AutoCloseable.
+```java
+class TransactionProcessor implements AutoCloseable {
+
+    public void processTransaction() {
+
+        System.out.println("Processing bank transaction...");
+    }
+
+    @Override
+    public void close() {
+
+        System.out.println("Releasing transaction processor...");
+    }
+}
+```
+Using try-with-resources:
+```java
+public class BankingApplication {
+
+    public static void main(String[] args) {
+
+        try (TransactionProcessor processor = new TransactionProcessor()) {
+            processor.processTransaction();
+        }
+
+        System.out.println("Application continues...");
+    }
+}
+```
+Output:
+```text
+Processing bank transaction...
+Releasing transaction processor...
+Application continues...
+```
+Notice that we never explicitly called close().
+
+Java automatically invoked it.
+
+Execution flow:
+![img.png](AutoCloseableExecutionFlow.png)
+
+Important point
+A resource must implement either:
+- AutoCloseable
+- Closeable (which extends AutoCloseable)
+
+Otherwise, it cannot be directly declared as a try-with-resources resource.
+
+#### Difference between AutoCloseable and Closeable
+Both interfaces are used for resource cleanup.
+
+However, they are not identical.
+
+**_AutoCloseable_**
+```java
+public interface AutoCloseable {
+    void close() throws Exception;
+}
+```
+- Introduced in Java 7.
+- General-purpose resource cleanup interface.
+- close() can declare Exception.
+
+**_Closeable_**
+```java
+public interface Closeable extends AutoCloseable {
+    void close() throws IOException;
+}
+```
+- Part of Java I/O.
+- Specifically designed for I/O resources.
+- close() declares IOException, which is narrower than Exception.
+
+#### Comparison: AutoCloseable vs Closeable
+
+| Feature | AutoCloseable | Closeable |
+|---|---|---|
+| Introduced | Java 7 | Java 5 |
+| Package | `java.lang` | `java.io` |
+| Parent interface | None | `AutoCloseable` |
+| `close()` exception | `Exception` | `IOException` |
+| Purpose | General resource cleanup | I/O resource cleanup |
+
+**Note:** Every `Closeable` is an `AutoCloseable`, but not every `AutoCloseable` is a `Closeable`.
+
+#### Managing multiple resources
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
