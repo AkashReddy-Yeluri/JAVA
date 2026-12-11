@@ -680,21 +680,216 @@ Chota Don
 
 ### StringBuilder
 
+StringBuilder is a mutable sequence of characters.
+
+Unlike String, StringBuilder allows you to modify its contents without creating a new String object for every operation.
+
+Think of it like a whiteboard.
+
+You write:
+`Java`
+
+Then you add:
+`Developer`
+
+Then you erase or replace something whenever you want.
+
+You don't need a new whiteboard for every change.
+
+That's how StringBuilder works.
+![img.png](StringBuilderExample.png)
+
+#### Creating a StringBuilder
+There are three commonly used constructors.
+
+Constructor 1: **_Empty StringBuilder_**
+```java
+StringBuilder sb = new StringBuilder();
+```
+Creates an empty StringBuilder with an initial capacity of 16 characters.
+
+Constructor 2: **_With initial text_**
+```java
+StringBuilder sb = new StringBuilder("Java");
+```
+Creates a StringBuilder containing "Java".
+
+Constructor 3: **_With initial capacity_**
+```java
+StringBuilder sb = new StringBuilder(100);
+```
+Creates an empty StringBuilder with a capacity of 100 characters.
+
+Capacity is the amount of character storage available before the internal buffer needs to grow.
 
 
+#### Important StringBuilder methods
+
+**_append()_**
+
+Adds content to the end.
+
+```java
+StringBuilder sb = new StringBuilder("Java");
+
+sb.append(" Developer");
+
+System.out.println(sb); //Java Developer
+```
+Unlike String's concat(), append() modifies the existing StringBuilder.
+
+It can append Strings, numbers, characters, booleans, and other values.
+```java
+StringBuilder sb = new StringBuilder();
+
+sb.append("Account: ");
+sb.append(12345);
+sb.append(", Active: ");
+sb.append(true);
+
+System.out.println(sb); //Account: 12345, Active: true
+```
+
+**_insert()_**
+
+Inserts content at a specified index.
+
+```java
+StringBuilder sb = new StringBuilder("Java is compiling");
+
+sb.insert(4, " Code");
+
+System.out.println(sb); //Java code is compiling
+```
+The new content is inserted before the character currently at that index.
+
+**_replace()_**
+
+Replaces characters between the specified start and end indexes.
+
+```java
+StringBuilder sb = new StringBuilder("Java is boring");
+
+sb.replace(8, 14, "awesome");
+
+System.out.println(sb); // Java is awesome
+```
+Remember:
+- Start index is inclusive.
+- End index is exclusive.
 
 
+**_delete()_**
 
+Deletes characters between two indexes.
+```java
+StringBuilder sb = new StringBuilder("Python is very boring");
 
+sb.delete(8, 13);
 
+System.out.println(sb); //Python is boring
+```
 
+**_deleteCharAt()_**
 
+Deletes a character at a particular index.
+```java
+StringBuilder sb = new StringBuilder("Javva");
 
+sb.deleteCharAt(3);
 
+System.out.println(sb); //Java
+```
 
+**_reverse()_**
+```java
+StringBuilder sb = new StringBuilder("JAVA");
 
+sb.reverse();
 
+System.out.println(sb); //AVAJ
+```
 
+**_charAt()_**
+
+Returns the character at the specified index.
+```java
+StringBuilder sb = new StringBuilder("JAVA");
+
+System.out.println(sb.charAt(2)); //V
+```
+
+**_length()_**
+
+Returns the number of characters.
+```java
+StringBuilder sb = new StringBuilder("Java Developer");
+
+System.out.println(sb.length()); //14
+```
+
+**_capacity()_**
+
+Returns the current buffer capacity.
+```java
+StringBuilder sb = new StringBuilder();
+
+System.out.println(sb.capacity()); //16
+```
+Why 16?
+
+Because an empty StringBuilder has a default initial capacity of 16.
+
+**_setLength()_**
+
+Changes the logical length of the StringBuilder.
+```java
+StringBuilder sb = new StringBuilder("Java Developer");
+
+sb.setLength(4);
+
+System.out.println(sb); //Java
+```
+If the new length is greater than the current length, it pads the sequence with null characters ('\u0000').
+
+#### How does StringBuilder work internally?
+Conceptually, StringBuilder maintains a resizable internal character buffer.
+
+For example:
+```java
+StringBuilder sb = new StringBuilder("Java");
+```
+Initially:
+![img.png](StringBuilderMemory.png)
+
+Why capacity 20?
+
+For a StringBuilder initialized with "Java":
+- Initial capacity = 16
+- Length of initial text = 4
+- Total capacity = 16 + 4 = 20
+
+Now execute:`sb.append(" Developer");`
+
+The existing buffer is modified to hold the additional characters, provided sufficient capacity exists.
+
+Important internal detail:
+- Java 8 StringBuilder internally used a char[].
+- Modern Java uses byte[] with a coder representation, similar to modern String storage.
+- When the buffer is insufficient, it grows to accommodate additional content.
+
+  The growth formula commonly used is: New Capacity = 2 X Old Capacity + 2
+
+If the required minimum capacity is larger, Java uses the required capacity instead.
+
+### StringBuffer
+StringBuffer is also a mutable sequence of characters.
+
+It provides functionality similar to StringBuilder.
+
+The important difference is:
+
+StringBuffer is synchronized, whereas StringBuilder is not.
 
 
 
