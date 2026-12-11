@@ -490,6 +490,218 @@ It checks the String Pool and returns the pooled String object corresponding to 
 
 If no matching pooled String exists, it adds a pooled representation and returns it.
 
+#### Why do we use intern()?
+Java maintains a special memory area called the String Constant Pool to reuse string objects and save memory.
+
+```java
+String s1 = "Biryani";
+String s2 = new String("Biryani");
+
+System.out.println(s1 == s2); //false
+```
+
+Why?
+
+s1 refers to the string "Biryani" in the String Pool.
+
+s2 refers to a new String object created in heap memory.
+
+== compares object references, not content.
+
+Using intern()
+```java
+public class Main {
+    public static void main(String[] args) {
+
+        String s1 = "Biryani";
+        String s2 = new String("Biryani");
+
+        String s3 = s2.intern();
+
+        System.out.println(s1 == s2); //false
+        System.out.println(s1 == s3); //true
+    }
+}
+```
+Explanation:
+
+s1 points to "Biryani" in the String Pool.
+
+s2 points to a newly created String object.
+
+s2.intern() returns the reference to the pooled "Biryani" string.
+
+Therefore, s1 == s3 returns true.
+
+#### Where is String Pool stored: Heap or Method Area?
+In modern Java, the String Pool is stored in the heap.
+
+Historically:
+
+| Java Version | String Pool Location |
+|---|---|
+| Java 6 and earlier | PermGen |
+| Java 7 onward | Heap |
+| Java 8 onward | Heap; PermGen was removed |
+
+Why did Java move the String Pool to the heap?
+- PermGen had a limited, separately configured memory area.
+- Applications could run into OutOfMemoryError: PermGen space due to excessive String interning.
+- Moving the pool to the heap allowed it to benefit from normal heap memory management.
+
+### String Concatenation
+String concatenation means combining two or more Strings into one String.
+
+Java provides multiple ways to concatenate Strings.
+
+**_Using the + operator_**
+
+This is the simplest and most commonly used approach.
+```java
+public class StringConcatenation {
+
+    public static void main(String[] args) {
+
+        String firstName = "Tom";
+        String secondName = "& Jerry";
+
+        String fullName = firstName + " " + secondName;
+
+        System.out.println(fullName); // Tom & Jerry
+    }
+}
+```
+We can concatenate:
+- String + String
+- String + Integer
+- String + Double
+- String + Character
+- String + Boolean
+
+Example:
+```java
+public class StringConcatenation {
+
+    public static void main(String[] args) {
+
+        String accountType = "Savings";
+        int accountNumber = 12345;
+        double balance = 25000.50;
+
+        String details = "Account: " + accountType
+                       + ", Number: " + accountNumber
+                       + ", Balance: " + balance;
+
+        System.out.println(details);
+    }
+}
+```
+O/p: 
+```text
+Account: Savings, Number: 12345, Balance: 25000.5
+```
+
+_String concatenation with numbers_
+
+This is a common interview trap.
+
+Example:
+```java
+System.out.println(10 + 20 + "Java"); // 30Java
+```
+Why?
+
+Java evaluates from left to right:
+1. 10 + 20 → 30
+2. 30 + "Java" → "30Java"
+
+Now:
+```java
+System.out.println("Java" + 10 + 20); //Java1020
+```
+Why?
+1. "Java" + 10 → "Java10"
+2. "Java10" + 20 → "Java1020"
+
+Now:
+```java
+System.out.println("Java" + (10 + 20)); //Java30
+```
+Parentheses change the evaluation order.
+
+**_Using concat()_**
+
+The concat() method combines two Strings.
+```java
+public class ConcatExample {
+
+    public static void main(String[] args) {
+
+        String message = "Chota";
+
+        String result = message.concat(" Don");
+
+        System.out.println(result); //Chota Don
+    }
+}
+```
+Important points:
+- concat() accepts a String argument.
+- It returns a String.
+- It does not modify the original String.
+- It creates a combined result when concatenation is required.
+
+Example:
+```java
+String a = "Chota";
+
+String b = a.concat(" Don");
+
+System.out.println(a);
+System.out.println(b);
+```
+O/p:
+```text
+Chota
+Chota Don
+```
+
+#### **Difference Between `+` and `concat()`**
+
+| Feature | `+` | `concat()` |
+|---|---|---|
+| Syntax | Operator | Method |
+| Combines Strings | Yes | Yes |
+| Combines String with numbers | Yes, automatically converts operands when string concatenation applies | No, requires conversion to `String` |
+| Returns a String | Yes | Yes |
+| Modifies original String | No | No |
+| Null handling | Depends on operands; `null` is converted to `"null"` when concatenated as a String | Throws `NullPointerException` if the receiver is `null` |
+
+
+### StringBuilder
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
