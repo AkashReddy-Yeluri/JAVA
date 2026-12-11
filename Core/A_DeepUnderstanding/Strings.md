@@ -337,34 +337,158 @@ Yes! Java does this using something called the String Constant Pool.
 
 **_Definition:_** The String Constant Pool is a special area of JVM-managed memory where Java maintains and reuses String objects representing pooled String values.
 
+in simpulll terms: When two String variables have the same literal value, both variables point to the same String object in the String Constant Pool.
 
+Example: 
+```java
+String s1 = "Hello";
+String s2 = "Hello";
+String s3 = "World";
+```
+![img.png](StringPoolMemoryRep.png)
 
+And for above there will be 1 pooled string object for Hello where s1 and s2 variables can be referred to that object and one normal object will be created for world where s3 variable will be referred to that object
 
+#### Why does Java maintain a String Pool?
+Imagine a banking application.
 
+A system repeatedly uses these values:
+```java
+String status1 = "ACTIVE";
+String status2 = "ACTIVE";
+String status3 = "ACTIVE";
+String status4 = "ACTIVE";
+```
+Without pooling, the JVM might need separate objects for identical String values.
 
+With pooling, Java can reuse an existing String object.
 
+The main advantages are:
+1. Memory optimization: Avoids unnecessary duplicate String objects.
+2. Object reuse: Identical literals can share the same object.
+3. Performance: Reduces repeated object creation in suitable cases.
 
+### String literals vs new String()
 
+Consider:
+```java
+String a = "Java";
+String b = "Java";
 
+String c = new String("Java");
+String d = new String("Java");
+```
+Let's understand each statement.
 
+String literals
+```java
+String a = "Java";
+String b = "Java";
+```
+When Java encounters a String literal, it checks the String Pool.
+- If the matching pooled String already exists, Java reuses it.
+- Otherwise, Java creates the pooled String.
 
+Therefore, a and b refer to the same object.
 
+Using new String()
+```java
+String c = new String("Java");
+String d = new String("Java");
+```
+The new keyword explicitly creates a new String object.
 
+Therefore:
+- c refers to one new String object.
+- d refers to another new String object.
+- The literal "Java" can still refer to the pooled String object.
 
+![img.png](NewStringExample.png)
 
+Complete example
+```java
+public class StringPoolExample {
 
+    public static void main(String[] args) {
 
+        String a = "Java";
+        String b = "Java";
 
+        String c = new String("Java");
+        String d = new String("Java");
 
+        System.out.println(a == b);
+        System.out.println(a == c);
+        System.out.println(c == d);
 
+        System.out.println(a.equals(c));
+    }
+}
+```
+O/p:
+```java
+true
+false
+false
+true
+```
 
+### Difference between == and equals()
+`== operator`
 
+For reference variables, == compares whether both references point to the same object.
 
+Example:
+```java
+String a = "BANK";
+String b = "BANK";
 
+System.out.println(a == b);
+```
+Output:
+true
 
+Both references point to the same pooled object.
 
+`equals() method`
 
+The equals() method of String compares the actual text content.
+```java
+String a = "BANK";
+String b = new String("BANK");
 
+System.out.println(a.equals(b));
+```
+Output:
+true
+
+Even though they are different objects, their contents are equal.
+
+| Feature | `==` | `equals()` |
+|---|---|---|
+| Compares | Reference identity for objects | Logical content equality for `String` |
+| Checks same object? | Yes | Not necessarily |
+| Checks same text? | Not necessarily | Yes |
+| String example | `a == b` | `a.equals(b)` |
+
+**_Usage rule_**: When comparing String values, normally use equals(), not ==.
+
+For null-safe comparison when one reference may be null:
+```java
+if ("ACTIVE".equals(status)) {
+System.out.println("Account is active");
+}
+```
+This avoids a NullPointerException if status is null.
+
+### intern() in Java
+The intern() method is used to obtain the canonical pooled representation of a String.
+
+In simple words:
+
+It checks the String Pool and returns the pooled String object corresponding to the same content.
+
+If no matching pooled String exists, it adds a pooled representation and returns it.
 
 
 
