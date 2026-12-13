@@ -891,16 +891,115 @@ The important difference is:
 
 StringBuffer is synchronized, whereas StringBuilder is not.
 
+Example:
+```java
+public class StringBufferExample {
+
+    public static void main(String[] args) {
+
+        StringBuffer sb = new StringBuffer("Java");
+
+        sb.append(" Developer");
+
+        System.out.println(sb); //Java Developer
+    }
+}
+```
+
+Imagine two threads are trying to update the same StringBuffer.
+- Thread 1 is adding transaction details.
+- Thread 2 is adding account information.
+
+StringBuffer synchronizes its methods, helping prevent concurrent method calls from interfering with one another.
+
+Its common methods are similar to StringBuilder:
+- append()
+- insert()
+- replace()
+- delete()
+- reverse()
+- charAt()
+- length()
+- capacity()
+- toString()
+
+#### Why is StringBuffer synchronized?
+Consider this:
+```java
+StringBuffer buffer = new StringBuffer();
+
+buffer.append("Java");
+buffer.append(" Developer");
+```
+The methods of StringBuffer are synchronized.
+
+This means concurrent calls to synchronized methods on the same object are coordinated using its monitor lock.
+
+However, remember:
+- Synchronization can introduce performance overhead.
+- StringBuffer does not automatically make an entire multi-step business operation atomic.
+- Other unsynchronized access to shared state can still cause problems.
+
+### String vs StringBuilder vs StringBuffer
+This is one of the most important comparison questions in Java interviews.
+
+| Feature | String | StringBuilder | StringBuffer |
+|---|---|---|---|
+| Mutable | No | Yes | Yes |
+| Thread-safe for content modification | Yes, because immutable | No | Yes, through synchronized methods |
+| Synchronization | Not needed for its value | No | Yes |
+| Performance for repeated modifications | Generally less efficient | Generally fastest of these three in single-threaded use | Slower than `StringBuilder` due to synchronization overhead |
+| Introduced | Java 1.0 | Java 5 | Java 1.0 |
+| Common use | Fixed text | Dynamic text, single-threaded use | Shared mutable text with synchronized access |
 
 
+#### Which one should we use?
+Recommended default  `StringBuilder`
 
+For repeated String construction in ordinary application code, StringBuilder is generally the preferred choice.
 
+Use String when:
+- Text is fixed or changes infrequently.
+- we need immutable values.
+- we need a String as a map key.
 
+Use StringBuilder when:
+- Building reports.
+- Constructing dynamic messages.
+- Combining many values in a loop.
+- Processing text in a single-threaded context.
 
+Use StringBuffer when:
+- we specifically need a shared mutable character sequence with synchronized individual operations.
+- we understand the synchronization requirements of the surrounding code.
 
+### Performance comparison
+Consider these three approaches:
+```java
+// String
+String result = "";
+for (int i = 0; i < 1000; i++) {
+    result = result + i;
+}
+```
+```java
+// StringBuilder
+StringBuilder result = new StringBuilder();
+for (int i = 0; i < 1000; i++) {
+    result.append(i);
+}
+```
+```java
+// StringBuffer
+StringBuffer result = new StringBuffer();
+for (int i = 0; i < 1000; i++) {
+    result.append(i);
+}
+```
+In a typical single-threaded repeated-append workload:
+- String concatenation may repeatedly copy the growing content.
+- StringBuilder generally performs better.
+- StringBuffer adds synchronization overhead.
 
-
-
-
-
+Actual performance depends on JVM version, workload, buffer sizing, and optimizations. Use a proper benchmark such as JMH for reliable measurements rather than relying on one timing from System.currentTimeMillis().
 
