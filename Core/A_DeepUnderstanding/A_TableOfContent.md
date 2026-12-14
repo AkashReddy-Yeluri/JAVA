@@ -7,9 +7,9 @@
 
 ## Practice Questions 
 
-| Problem                                                                                                                                                                     | Approach                                                             | Solution                                                             |
-|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|----------------------------------------------------------------------|
-| [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/?envType=problem-list-v2&envId=string)                                                          | [Approach](../../PracticeQuestions/Strings/LongestCommonPrefix.md)   | [Solution](../../PracticeQuestions/Strings/LongestCommonPrefix.java) |
+| Problem                                                                                                                                                                      | Approach                                                             | Solution                                                               |
+|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------|------------------------------------------------------------------------|
+| [Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/?envType=problem-list-v2&envId=string)                                                           | [Approach](../../PracticeQuestions/Strings/LongestCommonPrefix.md)   | [Solution](../../PracticeQuestions/Strings/LongestCommonPrefix.java)   |
 | [Find the index of the first occurrence](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/description/?envType=problem-list-v2&envId=string) | [Approach](../../PracticeQuestions/Strings/IndexOfFirstOccurence.md) | [Solution](../../PracticeQuestions/Strings/IndexOfFirstOccurence.java) |
-
+| [Valid Palindrome](https://leetcode.com/problems/valid-palindrome/description/?envType=problem-list-v2&envId=string)                       | [Approach](../../PracticeQuestions/Strings/ValidPalindrome.md)       | [Solution](../../PracticeQuestions/Strings/ValidPalindrome.java)       |
 
