@@ -219,3 +219,43 @@ Explanation:
 
 The Comparator sorts by length. Strings having the same length would be considered duplicates by this TreeSet, even if their contents differ.
 
+Q: Does Map extend Collection?
+
+Answer: No. Map is part of the Java Collections Framework, but it does not extend the Collection interface.
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
