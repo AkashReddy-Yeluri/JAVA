@@ -6,12 +6,15 @@ HashSet is used when uniqueness is important but insertion order doesn't matter.
 
 LinkedHashSet is used when both uniqueness and insertion order are important.
 
+==========================================================
 
 Q: What happens if we insert an existing element again in LinkedHashSet?
 
 Answer:
 
 Nothing changes. The duplicate is ignored, and the original insertion position remains unchanged.
+
+==========================================================
 
 Q: How to choose the right Set in real applications?
 
@@ -32,17 +35,23 @@ Choose based on the required behavior, not simply because one implementation has
 
 For example, if you need sorted data, using HashSet and sorting it repeatedly is generally unnecessary when TreeSet already provides sorted storage.
 
+===========================================================
+
 Q: Can HashSet store null?
 
 Answer:
 
 Yes, one null element.
 
+=======================================================
+
 Q: Can TreeSet store null?
 
 Answer:
 
 With natural ordering, it generally cannot store null because null cannot be compared with other elements. A custom comparator that explicitly supports null can change this behavior.
+
+=========================================================
 
 Q: How does HashSet identify duplicate elements?
 
@@ -59,6 +68,8 @@ When adding an element:
 
 Important interview point: If two objects are equal according to equals(), they must return the same hash code.
 
+=======================================================
+
 Q: What happens if we override equals() but not hashCode()?
 
 Answer:
@@ -66,6 +77,8 @@ Answer:
 - This can cause unexpected duplicate entries in HashSet.
 - Because objects that are equal according to your custom equals() implementation may still have different hash codes.
 - Always override both methods consistently.
+
+======================================================
 
 Q: Can HashSet store heterogeneous objects?
 
@@ -82,6 +95,8 @@ System.out.println(set);
 ```
 HashSet can store different object types because its elements are declared as Object
 
+========================================================
+
 Q: What happens if we add null multiple times to HashSet?
 ```java
 HashSet<String> set = new HashSet<>();
@@ -95,6 +110,8 @@ System.out.println(set.size());
 Answer: 1
 
 Explanation: HashSet allows only one null element because duplicates are not allowed.
+
+======================================================
 
 Q: What happens if we modify an object after inserting it into HashSet?
 
@@ -141,6 +158,8 @@ Explanation:
 
 This is why fields used in equals() and hashCode() should not be modified while an object is stored in a HashSet.
 
+======================================================
+
 Q: Can we sort a HashSet?
 
 Answer: 
@@ -160,6 +179,8 @@ TreeSet<Integer> sorted = new TreeSet<>(set);
 System.out.println(sorted); // [10, 30, 50]
 ```
 
+======================================================
+
 Q: What will be the O/p?
 ```java
 Set<Integer> s1 = new HashSet<>();
@@ -176,6 +197,8 @@ System.out.println(s1.equals(s2));
 Answer: Output: true
 
 Explanation: Set equality is based on elements, not iteration order or implementation type.
+
+======================================================
 
 Q: What will be the O/p?
 ```java
@@ -194,6 +217,8 @@ System.out.println(s1.size());
 Answer: Output: 5
 
 Explanation: addAll() performs a union of the two Sets. Duplicate 30 is stored only once.
+
+======================================================
 
 Q: What will be the O/p? (TreeSet with String length Comparator)
 ```java
@@ -219,11 +244,47 @@ Explanation:
 
 The Comparator sorts by length. Strings having the same length would be considered duplicates by this TreeSet, even if their contents differ.
 
+======================================================
+
 Q: Does Map extend Collection?
 
 Answer: No. Map is part of the Java Collections Framework, but it does not extend the Collection interface.
 
+======================================================
 
+Q: Can we use custom objects as Map keys?
+
+Answer:
+
+Yes, but you need to understand equals() and hashCode().
+
+Example:
+```java
+class Employee {
+    private int employeeId;
+
+    public Employee(int employeeId) {
+        this.employeeId = employeeId;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) return true;
+
+        if (!(obj instanceof Employee)) return false;
+
+        Employee other = (Employee) obj;
+        return employeeId == other.employeeId;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(employeeId);
+    }
+}
+```
+
+======================================================
 
 
 

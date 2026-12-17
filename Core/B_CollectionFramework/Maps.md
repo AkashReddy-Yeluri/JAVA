@@ -186,27 +186,212 @@ Because you directly access each key-value entry rather than iterating through k
 
 Important: These are backed views of the original Map, not independent copies. Changes to the Map can be reflected in these views, and certain modifications through the views affect the Map.
 
-### he four important Map implementations
+### The four important Map implementations
 1. HashMap
 2. LinkedHashMap
 3. TreeMap
 4. HashTable
 
 #### HashMap
+Package: java.util
+
+HashMap is the most commonly used Map implementation.
+
+It stores key-value pairs using hashing.
+```java
+Map<Integer, String> employees = new HashMap<>();
+
+employees.put(101, "John");
+employees.put(102, "David");
+employees.put(103, "Sarah");
+```
+
+#### Characteristics
+
+| Feature | HashMap |
+|---|---|
+| Ordering | No guaranteed order |
+| Duplicate keys | Not allowed |
+| Duplicate values | Allowed |
+| Null keys | One |
+| Null values | Multiple |
+| Thread-safe | No |
+| Average `get()` / `put()` | O(1) |
 
 
+#### What happens internally?
+When we execute:
+```java
+employees.put(101, "John");
+```
+Java uses the key's hashCode() to help determine where the entry should be stored.
+
+When we execute:
+```java
+employees.get(101);
+```
+Java uses hashing and equality checks to locate the corresponding entry.
+
+We'll explore buckets, collisions, resizing, equals() and hashCode() in depth in our dedicated HashMap Internals topic😅.
+(Pakka thitukuntunav nanu...)
+
+Real-world usage:
+- Caching employee details using employee ID.
+- Storing product details using product ID.
+- Mapping user IDs to user objects.
+- Maintaining application configuration values.
+
+#### LinkedHashMap
+LinkedHashMap extends HashMap and maintains a linked order of entries.
+
+By default, it preserves insertion order.
+````java
+Map<Integer, String> employees = new LinkedHashMap<>();
+
+employees.put(103, "Sarah");
+employees.put(101, "John");
+employees.put(102, "David");
+
+System.out.println(employees);
+````
+Iteration follows this order:
+
+```text
+103 = Sarah
+101 = John
+102 = David
+```
+Notice that it does not sort the keys. It preserves the order in which entries were inserted.
+
+#### Characteristics
+
+| Feature | LinkedHashMap |
+|---|---|
+| Ordering | Insertion order by default |
+| Duplicate keys | Not allowed |
+| Duplicate values | Allowed |
+| Null keys | One |
+| Null values | Multiple |
+| Thread-safe | No |
+| Average `get()` / `put()` | O(1) |
 
 
+A useful additional feature: **Access-order**
+
+LinkedHashMap can also maintain entries in access order instead of insertion order
+```java
+Map<Integer, String> cache = new LinkedHashMap<>(16, 0.75f, true);
+
+cache.put(101, "Laptop");
+cache.put(102, "Mobile");
+cache.put(103, "Keyboard");
+
+cache.get(101);
+```
+The entry for 101 moves to the end of the iteration order because it was accessed.
+
+This feature is useful when implementing an LRU (Least Recently Used) cache.
+
+#### TreeMap
+TreeMap stores entries sorted by their keys.
+
+Internally, it uses a Red-Black Tree, which is a self-balancing binary search tree.
+````java
+Map<Integer, String> employees = new TreeMap<>();
+
+employees.put(103, "Sarah");
+employees.put(101, "John");
+employees.put(102, "David");
+
+System.out.println(employees);
+````
+Output:
+```text
+101 = John
+102 = David
+103 = Sarah
+```
+We inserted the keys in the order 103, 101, 102, but TreeMap maintains sorted key order.
+
+#### Characteristics
+
+| Feature | TreeMap |
+|---|---|
+| Ordering | Sorted by keys (natural ordering or custom `Comparator`) |
+| Duplicate keys | Not allowed |
+| Null keys | Generally not allowed |
+| Null values | Allowed |
+| Thread-safe | No |
+| `get()` / `put()` / `remove()` | O(log n) |
+
+For custom object keys, TreeMap needs a way to compare keys:
+- Natural ordering through Comparable.
+- Custom ordering through Comparator.
+
+TreeMap also provides useful navigation methods:
+```java
+TreeMap<Integer, String> products = new TreeMap<>();
+
+products.put(100, "Laptop");
+products.put(200, "Mobile");
+products.put(300, "Keyboard");
+
+products.firstKey();       // 100
+products.lastKey();        // 300
+products.higherKey(100);   // 200
+products.lowerKey(300);    // 200
+products.ceilingKey(150);  // 200
+products.floorKey(250);    // 200
+```
+Real-world usage:
+
+When you need data sorted by a key, such as employee IDs, dates, or numerical ranges.
+
+#### Hashtable
+Hashtable is an older Map implementation.
+
+```java
+Map<Integer, String> employees = new Hashtable<>();
+
+employees.put(101, "John");
+employees.put(102, "David");
+```
+
+#### Characteristics
+
+| Feature | Hashtable |
+|---|---|
+| Ordering | No guaranteed order |
+| Duplicate keys | Not allowed |
+| Null keys | Not allowed |
+| Null values | Not allowed |
+| Thread-safe | Yes, synchronized methods |
+| Average `get()` / `put()` | O(1) |
 
 
+Why is Hashtable considered legacy?
+- Its methods are synchronized, which can introduce contention.
+- It does not allow null keys or values.
+- Modern Java provides better alternatives for many concurrent use case
 
+For concurrent access, prefer understanding and using ConcurrentHashMap where appropriate. We'll cover it in our concurrent collections topi
 
+#### Comparing all four implementations
 
+| Feature | HashMap | LinkedHashMap | TreeMap | Hashtable |
+|---|---|---|---|---|
+| Ordering | No guaranteed order | Insertion order by default | Sorted by keys | No guaranteed order |
+| Null key | One | One | Generally not allowed | Not allowed |
+| Null values | Allowed | Allowed | Allowed | Not allowed |
+| Thread-safe | No | No | No | Yes (synchronized methods) |
+| Average `get()` | O(1) | O(1) | O(log n) | O(1) |
+| Internal structure | Hash table | Hash table + linked order | Red-Black Tree | Hash table |
 
-
-
-
-
+Remember these four distinctions:
+- HashMap: Fast key-based lookup, no ordering guarantee.
+- LinkedHashMap: Fast lookup with predictable iteration order.
+- TreeMap: Sorted keys.
+- Hashtable: Legacy synchronized Map implementation.
 
 
 

@@ -24,6 +24,8 @@ Why?
 
 The finally block executes before the method actually returns. Its return overrides the pending return from the try block.
 
+======================================================
+
 Q: Can we throw checked exceptions manually?
 
 Answer: Yes
@@ -40,6 +42,8 @@ public class DocumentService {
 ```
 No throws declaration is required.
 
+======================================================
+
 Q: Can we use try without catch?
 
 Answer: Yes, with the help of finally
@@ -53,6 +57,8 @@ try {
     System.out.println("Cleanup completed");
 }
 ```
+
+======================================================
 
 Q: Can we write try-catch inside try-catch?
 
@@ -79,6 +85,8 @@ try {
 ```
 The inner catch handles the exception, so it does not reach the outer catch
 
+======================================================
+
 Q: Can we rethrow an exception?
 
 Answer: Yes
@@ -98,12 +106,16 @@ try {
 ```
 The original exception continues propagating after the logging statement.
 
+======================================================
+
 Q: Does finally always execute?
 
 Answer:
 
 It normally executes when control leaves the try/catch construct, including during exception propagation and return. 
 However, abrupt JVM termination or process failure can prevent it.
+
+======================================================
 
 Q: What is stack trace?
 
@@ -162,6 +174,8 @@ The first application frame is generally the location where the exception was th
 | `getCause()` | Returns the underlying cause, if available. |
 | `getMessage()` | Returns the exception message. |
 
+======================================================
+
 Q: When should you create a custom checked exception?
 
 Answer:
@@ -174,6 +188,8 @@ For example:
 - A user-selected document format cannot be processed, and the caller can request another format.
 
 The key consideration is whether the caller has a meaningful recovery or alternative action.
+
+======================================================
 
 Q: When should you create a custom unchecked exception?
 
@@ -192,6 +208,8 @@ For example:
 - A required application configuration is missing.
 
 The exact choice depends on the application's error-handling design. A business-related failure is not automatically checked or unchecked.
+
+======================================================
 
 Q: Should we create a separate exception class for every failure?
 
@@ -230,6 +248,8 @@ throw new DocumentValidationException(
 );
 ```
 **Note** : Create separate exception classes when the distinction is useful for handling, recovery, logging, API responses, or application design.
+
+======================================================
 
 Q: Can we create a custom exception without constructors?
 

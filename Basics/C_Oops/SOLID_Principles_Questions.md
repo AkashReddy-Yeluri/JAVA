@@ -23,6 +23,8 @@ This class has three methods, but all three methods are related to patient valid
 
 It has one responsibility.
 
+======================================================
+
 Q: Does OCP mean we should never modify existing code?
 
 Answer:No
@@ -34,6 +36,8 @@ OCP does not prohibit all code modifications.
 It encourages designing stable parts of the application so that common future extensions do not require changing existing logic.
 
 For example, bug fixes, security changes, and changes in business requirements may still require modifying existing classes.
+
+======================================================
 
 Q: What exactly does LSP protect?
 
@@ -54,6 +58,8 @@ A subclass should not strengthen the parent's preconditions.
 **Postconditions**: What the method guarantees after execution.
 
 A subclass should not weaken the parent's postconditions.
+
+======================================================
 
 Q: Does ISP mean every interface should have one method?
 
@@ -78,17 +84,23 @@ These methods belong together because they represent a coherent document-reading
 
 There is no reason to split them into three separate interfaces just to make them smaller.
 
+======================================================
+
 Q: What is the difference between SRP and OCP?
 
 Answer:
 
 SRP focuses on separating responsibilities. OCP focuses on extending functionality without repeatedly modifying existing stable code.
 
+======================================================
+
 Q: Does OCP conflict with SRP?
 
 Answer:
 
 No. SRP helps isolate responsibilities, while OCP helps extend those responsibilities without unnecessary modification. They complement each other.
+
+======================================================
 
 Q: Why does DIP improve unit testing?
 
