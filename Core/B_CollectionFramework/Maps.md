@@ -292,6 +292,8 @@ The entry for 101 moves to the end of the iteration order because it was accesse
 
 This feature is useful when implementing an LRU (Least Recently Used) cache.
 
+[LRU](./LRU.md#lru)
+
 #### TreeMap
 TreeMap stores entries sorted by their keys.
 
@@ -345,7 +347,7 @@ products.floorKey(250);    // 200
 ```
 Real-world usage:
 
-When you need data sorted by a key, such as employee IDs, dates, or numerical ranges.
+When we need data sorted by a key, such as employee IDs, dates, or numerical ranges.
 
 #### Hashtable
 Hashtable is an older Map implementation.
@@ -392,7 +394,5 @@ Remember these four distinctions:
 - LinkedHashMap: Fast lookup with predictable iteration order.
 - TreeMap: Sorted keys.
 - Hashtable: Legacy synchronized Map implementation.
-
-
 
 

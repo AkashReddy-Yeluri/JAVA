@@ -283,6 +283,22 @@ class Employee {
     }
 }
 ```
+Now:
+```java
+Map<Employee, String> employees = new HashMap<>();
+
+employees.put(new Employee(101), "John");
+
+System.out.println(
+    employees.get(new Employee(101))
+);
+```
+O/p:
+John
+
+Even though we created two different Employee objects, they represent the same logical employee ID.
+
+Correctly implementing equals() and hashCode() allows HashMap to identify equivalent keys.
 
 ======================================================
 
