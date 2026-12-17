@@ -320,9 +320,345 @@ O/p:
 ```text
 [Electronics, Furniture, Clothing]
 ```
+Notice two things:
+1. The duplicate Electronics entry was ignored.
+2. The original insertion order was maintained.
+
+#### LinkedHashSet time complexity
+
+| Operation | Average Time Complexity |
+|---|---|
+| `add()` | O(1) |
+| `remove()` | O(1) |
+| `contains()` | O(1) |
+| Iteration | O(n) |
+It generally requires more memory than HashSet because it maintains additional links between entrie
+
+#### HashMap v/s LinkedHashMap
+
+| Feature | HashSet | LinkedHashSet |
+|---|---|---|
+| Duplicates | Not allowed | Not allowed |
+| Insertion order | Not maintained | Maintained |
+| Internal implementation | HashMap | LinkedHashMap |
+| Performance | Generally faster | Slightly slower |
+| Memory | Less | More |
+| Null values | One null allowed | One null allowed |
+| Searching | O(1) average | O(1) average |
+| Insertion | O(1) average | O(1) average |
+
+#### Real-time examples: When to use what?
+
+**Scenario 1: HashSet – Checking unique email IDs**
+
+Suppose you are developing a registration application and want to ensure that no two users register with the same email ID.
+```java
+HashSet<String> emails = new HashSet<>();
+
+emails.add("abc@gmail.com");
+emails.add("xyz@gmail.com");
+emails.add("abc@gmail.com");
+
+System.out.println(emails.size()); //2
+```
+Why HashSet?
+- We only care about uniqueness.
+- We don't care about the order in which emails were registered.
+- We want efficient duplicate checking.
+
+**Scenario 2: LinkedHashSet – Maintaining user activity history**
+
+Suppose a user visits different pages on an e-commerce website.
+
+You want to maintain unique visited pages in the order they were visited.
+```java
+LinkedHashSet<String> pages = new LinkedHashSet<>();
+
+pages.add("Home");
+pages.add("Products");
+pages.add("Cart");
+pages.add("Payment");
+pages.add("Products");
+
+System.out.println(pages); //[Home, Products, Cart, Payment]
+```
+Why LinkedHashSet?
+- Duplicate pages should not be stored.
+- The original visiting order should be maintained.
+- We need both uniqueness and insertion order.
 
 
+Both use hashing to identify elements
+![img.png](InternalHashing.png)
+
+### TreeSet
+TreeSet is an implementation of the Set interface that stores unique elements in **_sorted order_**.
+
+Unlike HashSet and LinkedHashSet, TreeSet automatically maintains sorted order.
+
+Let's take an inventory application.
+
+Suppose the application maintains unique product prices.
+```java
+Set<Integer> prices = new TreeSet<>();
+
+prices.add(1500);
+prices.add(500);
+prices.add(2500);
+prices.add(1000);
+prices.add(1500);
+
+System.out.println(prices); //[500, 1000, 1500, 2500]
+```
+Notice:
+- Duplicates are removed.
+- Elements are automatically sorted in ascending order.
+- Insertion order is not maintained.
+  
+Important: TreeSet maintains sorted order, not insertion order.
+
+#### How does TreeSet work internally?
+TreeSet uses a TreeMap internally.
+
+More specifically, TreeMap uses a Red-Black Tree, which is a self-balancing binary search tree.
+
+Let's understand the basic concept.
+
+A binary search tree maintains elements according to ordering rules:
+- Smaller elements go to the left.
+- Larger elements go to the right.
+  
+For example, inserting:
+```text
+50, 30, 70, 20, 40, 60, 80
+```
+![img.png](BinarySearchTreeExample.png)
+Why does TreeSet use a self-balancing tree?
+
+Imagine inserting numbers that are already sorted:
+```text
+10, 20, 30, 40, 50, 60
+```
+An ordinary unbalanced binary search tree could become heavily skewed.
+
+Searching could then take O(n).
+
+A self-balancing tree maintains its height within O(log n), providing efficient operations.
+
+TreeSet uses this property through its underlying TreeMap.
+
+#### How does TreeSet identify duplicates?
+TreeSet works differently from HashSet.
+
+HashSet primarily uses:
+```text
+hashCode()
+equals()
+```
+TreeSet uses ordering comparisons.
+
+It determines whether two elements are equivalent in ordering by checking whether their comparison result is zero.
+
+For natural ordering, it uses:
+```java
+compareTo()
+```
+For custom ordering, it uses:
+```java
+compare()
+```
+
+The main difference is:
+- Natural Ordering: Sorting based on the object's default or predefined order.
+- Custom Ordering: Sorting based on an order that we define according to our requirements.
+
+Important interview point: TreeSet's uniqueness is based on comparison, not directly on equals().
+
+Ideally, the ordering should be consistent with equals. Otherwise, TreeSet can treat two objects as equivalent even when equals() says they are different, or vice versa.
+
+We'll study this more deeply in Comparable vs Comparator
+
+#### Important TreeSet methods
+Apart from normal Set methods, TreeSet supports navigation operations.
+
+| Method | Purpose |
+|---|---|
+| `first()` | Returns the smallest element. |
+| `last()` | Returns the largest element. |
+| `higher(e)` | Returns the least element strictly greater than `e`. |
+| `lower(e)` | Returns the greatest element strictly smaller than `e`. |
+| `ceiling(e)` | Returns the least element greater than or equal to `e`. |
+| `floor(e)` | Returns the greatest element less than or equal to `e`. |
+| `pollFirst()` | Retrieves and removes the first (smallest) element. |
+| `pollLast()` | Retrieves and removes the last (largest) element. |
+
+Example:
+```java
+TreeSet<Integer> prices = new TreeSet<>();
+
+prices.add(500);
+prices.add(1000);
+prices.add(1500);
+prices.add(2000);
+prices.add(2500);
+
+System.out.println(prices.first());
+System.out.println(prices.last());
+
+System.out.println(prices.higher(1500));
+System.out.println(prices.lower(1500));
+
+System.out.println(prices.ceiling(1600));
+System.out.println(prices.floor(1600));
+```
+O/p:
+```text
+500
+2500
+2000
+1000
+2000
+1500
+```
+These methods are useful when working with sorted data.
+
+#### TreeSet time complexity
+
+| Operation | Time Complexity |
+|---|---|
+| `add()` | O(log n) |
+| `remove()` | O(log n) |
+| `contains()` | O(log n) |
+| `first()` | O(log n) worst case |
+| `last()` | O(log n) worst case |
+| Iteration | O(n) |
+
+#### HashSet vs LinkedHashSet vs TreeSet
+
+| Feature | HashSet | LinkedHashSet | TreeSet |
+|---|---|---|---|
+| Internal structure | HashMap | LinkedHashMap | TreeMap |
+| Duplicate elements | Not allowed | Not allowed | Not allowed |
+| Insertion order | Not guaranteed | Maintained | Not maintained |
+| Sorted order | No | No | Yes (natural ordering or custom Comparator) |
+| Null support | One null allowed | One null allowed | Generally no with natural ordering |
+| Add | O(1) average | O(1) average | O(log n) |
+| Remove | O(1) average | O(1) average | O(log n) |
+| Search (`contains`) | O(1) average | O(1) average | O(log n) |
+| Memory overhead | Lower | Higher than HashSet | Higher due to tree nodes |
+
+#### Visual comparison
+Let's insert the following elements in all three Sets, in this order:
+````text
+40, 10, 30, 20, 10
+````
+![img.png](SetsComp.png)
 
 
+#### Storing custom objects in a Set
+So far, we've used String and Integer.
 
+But real Java applications generally work with custom objects.
+
+For example:
+
+```java
+class Employee {
+
+    private int employeeId;
+    private String employeeName;
+
+    public Employee(int employeeId, String employeeName) {
+        this.employeeId = employeeId;
+        this.employeeName = employeeName;
+    }
+}
+```
+Now suppose we create:
+```java
+Set<Employee> employees = new HashSet<>();
+
+employees.add(new Employee(101, "Alice"));
+employees.add(new Employee(102, "Bob"));
+employees.add(new Employee(101, "Alice"));
+```
+A common assumption is that HashSet will automatically identify the two Alice objects as duplicates because their 
+fields contain the same values.
+
+That assumption is incorrect.
+
+By default, a normal Java class inherits equals() and hashCode() from Object.
+
+These methods do not automatically compare all the fields of your class.
+
+Therefore, two separately created Employee objects are generally treated as different objects.
+
+If we want employee IDs to determine uniqueness, we must implement equals() and hashCode() appropriately.
+
+Example:
+```java
+import java.util.Objects;
+
+class Employee {
+
+    private int employeeId;
+    private String employeeName;
+
+    public Employee(int employeeId, String employeeName) {
+        this.employeeId = employeeId;
+        this.employeeName = employeeName;
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+
+        if (this == obj) {
+            return true;
+        }
+
+        if (!(obj instanceof Employee)) {
+            return false;
+        }
+
+        Employee other = (Employee) obj;
+
+        return employeeId == other.employeeId;
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(employeeId);
+    }
+}
+```
+Now:
+```java
+Set<Employee> employees = new HashSet<>();
+
+employees.add(new Employee(101, "Alice"));
+employees.add(new Employee(102, "Bob"));
+
+boolean added = employees.add(
+    new Employee(101, "Alice")
+);
+
+System.out.println(added);
+System.out.println(employees.size());
+```
+O/p:
+```text
+false
+2
+```
+Because both objects have the same employee ID, they are considered equal.
+
+Important interview connection: HashSet uniqueness for custom objects depends on a correct implementation of equals() and hashCode().
+
+What about TreeSet and custom objects?
+
+TreeSet needs a way to compare objects.
+
+For example, if you want employees sorted by employee ID, you need to provide a natural ordering through Comparable or a custom ordering through Comparator.
+
+We'll cover this in our Ordering topic😁
 
