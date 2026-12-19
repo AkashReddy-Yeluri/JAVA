@@ -5,6 +5,8 @@
 - [Sets](Sets.md)
 - [Maps](Maps.md)
 - [HashMap internals](HashMapInternals.md)
+- [Queue](Queue.md)
+- 
 - [Ordering](Ordering.md)
 - [Collection Questions](CollectionsQuestions.md)
 
