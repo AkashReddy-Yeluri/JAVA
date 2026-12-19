@@ -256,7 +256,7 @@ Q: Can we use custom objects as Map keys?
 
 Answer:
 
-Yes, but you need to understand equals() and hashCode().
+Yes, but we need to understand equals() and hashCode().
 
 Example:
 ```java
@@ -339,22 +339,66 @@ The default 0.75 is a practical balance.
 
 ======================================================
 
+Q: What happens when we insert a duplicate key?
 
+Answer: The previous value is replaced.
 
+This is an important distinction:
+- Same key different value: replace the existing value.
+- Different key with same bucket: store another entry.
+- Different key with same hash code: possible collision, but still separate if not equal.
 
+=====================================================
 
+Q:Can HashMap store null values? then how we differentiate null value key and no existing key value?
 
+Answer: Yes, HashMap stores null value
+```java
+employees.put(101, null);
+```
+The key exists, but its value is null.
 
+This is why:
+```java
+employees.get(101);
+```
+O/p will be null
 
+the second part no existing key, assume we onl have key 101, 102, 103
 
+and we try to get 
+```java
+employees.get(999);
+```
+this will also return null
 
+how we differentiate the scenario
 
+Answer: with help of containsKey()
+```java
+employees.containsKey(101); //true
+employees.containsKey(999); //false
+```
 
+================================================================
 
+Q: What happens if try to get the value after we modify a key after inserting it?
 
+Answer: The lookup will return null
 
+Because HashMap stored the entry using the hash calculated when the key was inserted.
 
+After modification, the key produces a different hash.
 
+HashMap searches a different bucket and may not find the old entry.
+
+The original entry still exists inside the HashMap, but it may become difficult to retrieve.
+
+Solution: Avoid modifying fields that participate in equals() and hashCode() while an object is being used as a HashMap key.
+
+This is one reason immutable objects make good Map keys.
+
+===================================================================
 
 
 

@@ -376,7 +376,7 @@ Why is Hashtable considered legacy?
 - It does not allow null keys or values.
 - Modern Java provides better alternatives for many concurrent use case
 
-For concurrent access, prefer understanding and using ConcurrentHashMap where appropriate. We'll cover it in our concurrent collections topi
+For concurrent access, prefer understanding and using ConcurrentHashMap where appropriate. We'll cover it in our concurrent collections topic
 
 #### Comparing all four implementations
 

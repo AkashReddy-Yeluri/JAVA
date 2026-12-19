@@ -208,10 +208,6 @@ The general process:
 5. If it already exists, don't insert it.
 6. Otherwise, insert it.
 
-We'll study the exact mechanics in the HashMap internals topic.
-
-(Thitukoku ani tharuvatha ante ippudu em chadhavali ra mari ani, order matters we maintain order 😅)
-
 Important: hashCode() and equals()
 
 HashSet depends on two important methods:
@@ -284,6 +280,7 @@ These are average-case expectations, not unconditional guarantees. Hash collisio
 In modern Java HashMap implementations, heavily populated collision buckets can be converted into balanced trees under certain conditions, improving some worst-case operations.
 
 We'll understand that in the HashMap internals topic😁
+[ikkada, but incase you want to check it out now](./HashMapInternals.md#what-is-the-problem-with-linked-list-collision-handling)
 
 ### LinkedHashSet
 LinkedHashSet is an implementation of the Set interface that maintains the insertion order of elements.
@@ -476,7 +473,7 @@ Important interview point: TreeSet's uniqueness is based on comparison, not dire
 
 Ideally, the ordering should be consistent with equals. Otherwise, TreeSet can treat two objects as equivalent even when equals() says they are different, or vice versa.
 
-We'll study this more deeply in Comparable vs Comparator
+We'll study this more deeply in Comparable vs Comparator in Ordering topic
 
 #### Important TreeSet methods
 Apart from normal Set methods, TreeSet supports navigation operations.

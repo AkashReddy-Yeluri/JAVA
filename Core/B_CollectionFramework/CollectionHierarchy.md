@@ -162,7 +162,7 @@ Iterator<T> iterator();
 ```
 This method returns an Iterator that helps us traverse elements one by one.
 
-(We'll study Iterator and ListIterator in a dedicated topic.)
+(We'll study Iterator and ListIterator in Iteration topic)
 
 Interview point: Every standard Collection is an Iterable, but not every Iterable is a Collection.
 

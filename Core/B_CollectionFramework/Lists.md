@@ -536,7 +536,7 @@ products.forEach(product -> {
 ```
 Uses Java's functional programming features.
 
-We'll study these iteration mechanisms in a dedicated topic.
+We'll study these iteration mechanisms in a dedicated topic(Iteration topic)
 
 #### Coding Practice
 Let's implement a small product inventory using ArrayList.

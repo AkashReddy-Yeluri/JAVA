@@ -438,57 +438,343 @@ If it is the same logical key, the old value is replaced.
 
 Otherwise, a new entry is added to the bucket's linked list or tree structure.
 
-We'll study collisions in detail shortly [Kindha ne undhi](#what-is-a-hash-collision)
+We'll study collisions in detail shortly [Kindha ne undhi, incase if you want it early](#what-is-a-hash-collision)
+
+### How get() works internally
+Suppose we execute:
+```java
+String employeeName = employees.get(101);
+```
+HashMap follows a similar process.
+
+HashMap get() process
+1. Calculate the spread hash of the requested key.
+2. Calculate the bucket index.
+3. Access the corresponding bucket.
+4. Check the first Node.
+5. If the key matches, return its value.
+6. Otherwise, search the remaining linked list or tree.
+7. If no matching key exists, return null.
+
+Example:
+```java
+Map<Integer, String> employees = new HashMap<>();
+
+employees.put(101, "John");
+employees.put(102, "David");
+
+String result = employees.get(101);
+```
+The key 101 is hashed again.
+
+HashMap uses that hash to calculate the bucket.
+
+It then checks the key and returns the corresponding value.
+
+Important: HashMap does not search through every key in the entire Map during a normal lookup. It first jumps to the appropriate bucket.
+
+This is the main reason HashMap can provide average O(1) lookup.
+
+### Understanding equals() and hashCode() together
+Consider:
+```java
+String first = new String("Bilyaani");
+String second = new String("Bilyaani");
+```
+These are two different objects.
+
+Check:
+```java
+System.out.println(first == second);
+System.out.println(first.equals(second));
+```
+O/p:
+```text
+false
+true
+```
+Why?
+- == checks whether both references point to the same object.
+- equals() checks logical equality according to the class's implementation.
+
+Now check their hash codes:
+```java
+System.out.println(first.hashCode());
+System.out.println(second.hashCode());
+```
+They will be equal because String implements hashCode consistently with its equals method
+
+Java has an important contract:
+
+**_Rule 1_**: If two objects are equal according to equals(), they must have the same hash code.
+![img.png](HashCodeRule1.png)
+
+**_Rule 2_**: If two objects have the same hash code, they do not necessarily have to be equal.
+![img.png](HashCodeRule2.png)
+This second rule is extremely important.
+
+Different objects can have the same hash code.
+
+This is called a hash collision.
+
+**_Rule 3_**: If the fields used in equality comparisons remain unchanged, repeated calls to hashCode() should return the same value during an execution.
+
+This is important because HashMap relies on consistent hash codes for keys.
+
+**_Why does HashMap need both methods?_**
+
+HashMap uses:
+1. hashCode() to identify the likely bucket.
+2. equals() to determine whether a key matches an existing key.
+
+A simplified equality check is:
+```java
+key == existingKey || key.equals(existingKey)
+```
+The actual implementation also checks the stored hash value before performing the equality comparison.
+
+Remember: HashCode helps locate. Equals confirms equality.
+
+### What is a Hash Collision?
+A hash collision happens when **different keys** map to the **same bucket**.
+
+There are two important distinctions:
+
+**Same hash code:**
+
+Two keys produce the same hash value.
+
+**Same bucket index:**
+
+Two keys produce the same bucket index.
+
+These are not necessarily the same thing.
+
+Two different hash codes can map to the same bucket.
+
+Example:
+```text
+Key A → hash 21 → bucket 5
+Key B → hash 37 → bucket 5
+```
+Both entries need to be stored in bucket 5.
+
+This is a collision at the bucket level.
+```text
+                Bucket 5
+                /       \
+            Node A      Node B
+Key: 101, Value: John       Key: 117, Value: David
+
+```
+HashMap must preserve both entries.
+
+In Java 8+, it initially handles a bucket collision using a linked list.
+
+For sufficiently large collision-heavy buckets, it can convert the linked list into a Red-Black Tree.
+
+Let's understand both.
+
+#### Collision resolution using Linked Lists
+In Java 8+, when multiple entries map to the same bucket, HashMap can store them as a linked list.
+```text
+Bucket 5
+
+Node A → Node B → Node C → null
+```
+Each Node stores:
+- Hash
+- Key
+- Value
+- Next reference
+
+Suppose we execute:
+```java
+map.put(keyA, "Laptop");
+map.put(keyB, "Mobile");
+map.put(keyC, "Keyboard");
+```
+If all three keys map to the same bucket, they are stored in that bucket's linked list.
+
+When we retrieve an entry, HashMap traverses the list and compares the stored hash and key
+```text
+Bucket 5
+
+A → B → C
+        ↑
+     Match found
+```
+If the matching key is found, its value is returned.
+
+Otherwise, HashMap continues until it reaches the end of the list.
+
+**Important**: A collision does not mean data is lost or overwritten. HashMap maintains separate entries for distinct keys.
+
+#### What is the problem with linked-list collision handling?
+Suppose 1,000 different keys map to the same bucket.
+
+HashMap may need to traverse a long linked list to find the desired entry.
+
+Worst-case lookup can become: O(n)
+
+This is not ideal so Java 8 introduced an important improvement.
+
+#### Tree Bins — Red-Black Tree in HashMap
+In Java 8+, HashMap can convert a heavily populated linked-list bucket into a Red-Black Tree.
+
+This is called treeification.
+
+A Red-Black Tree is a self-balancing binary search tree.
+
+It keeps its height approximately logarithmic relative to the number of nodes.
+
+Therefore, searching a tree bin can be much more efficient than searching a long linked list.
+
+Tree searching can take O(log n)
+
+**Does treeification mean all HashMap entries become trees?**
+
+No, Only heavily populated individual buckets are converted into tree bins.
+
+A HashMap can contain:
+- Empty buckets.
+- Buckets containing one Node.
+- Buckets containing linked lists.
+- Buckets containing tree structures.
+  
+All of these can coexist in the same HashMap.
+
+### What is resizing in HashMap?
+Resizing means increasing the capacity of the internal bucket array.
+
+We take help of load factor here[load factor](#load-factor) 
+
+Suppose:
+```text
+Initial capacity = 16
+Load factor = 0.75
+Threshold = 12
+```
+After inserting 12 entries, the current size equals the threshold.
+
+When another new mapping is inserted, the size becomes 13.
+
+HashMap checks the threshold and triggers resizing.
+
+The new capacity becomes:
+```text
+Old capacity = 16
+New capacity = 32
+```
+The capacity normally doubles with the help of 2 ^ power
+
+This is called resizing.
+
+#### Why does HashMap resize?
+As more entries are inserted, buckets become more populated.
+
+More populated buckets can increase collision frequency.
+
+Resizing increases the number of buckets, which can improve key distribution.
+
+#### Does HashMap simply copy the old array?
+No.
+
+It must redistribute entries into the new table because the bucket-index calculation depends on the table capacity.
+
+The new capacity changes the mask: `index = (capacity - 1) & hash;`
+
+Therefore, some entries may move to different buckets.
+
+This process is often called rehashing, although Java 8+ HashMap optimises the transfer using the already stored hash values rather than calling every key's hashCode() again.
+
+#### What happens to a linked list during resizing?
+Suppose bucket 5 contains:
+```text
+A → B → C → D
+```
+After resizing, the entries are divided into two groups:
+```text
+Low group  → stays at bucket 5
+
+High group → moves to bucket 21
+```
+The resulting structures might be:
+```text
+Bucket 5  → A → C
+
+Bucket 21 → B → D
+```
+This is a simplified illustration. Actual grouping depends on each Node's stored hash bit.
+
+If the original bucket was a tree bin, HashMap also handles splitting and may keep the resulting groups as trees or convert small groups back into linked lists.
+
+#### Java 7 vs Java 8+ HashMap
+
+| Feature | Java 7 | Java 8+ |
+|---|---|---|
+| Basic structure | Array + linked lists | Array + linked lists + tree bins |
+| Collision handling | Linked list | Linked list and Red-Black Tree |
+| Treeification | No | Yes |
+| Tree bins | No | Yes |
+| Insertion into collision list | Head insertion | Tail insertion in the standard list insertion path |
+| Resize transfer | Reverses linked-list chains in the common implementation | Uses low/high partitioning |
+| Severe collision handling | Can degrade to O(n) | Can use tree bins to improve search |
 
 
+#### What is fail-fast behaviour?
+```java
+Map<Integer, String> employees = new HashMap<>();
 
+employees.put(101, "John");
+employees.put(102, "David");
+employees.put(103, "Sarah");
 
+for (Integer id : employees.keySet()) {
 
+    if (id == 102) {
+        employees.put(104, "Michael");
+    }
+}
+```
+This modifies the HashMap structurally while iterating through it.
 
+The iterator may throw:
+```text
+ConcurrentModificationException
+```
+Why?
 
+The iterator checks whether the modification count has changed unexpectedly.
 
+If it detects a structural modification outside its own supported removal mechanism, it can throw ConcurrentModificationException.
 
+> HashMap maintains an internal modification count called: `modCount`
+> 
+> It tracks structural modifications.
+> 
+> Structural modifications include:
+>- Adding a new mapping.
+>- Removing an existing mapping.
+>- Clearing the Map.
+>
+> Changing the value of an existing key is generally not considered a structural modification.
+> 
+> So, in the above example if we do employees.setValue(Daviduuu); we won't get ConcurrentModificationException
 
-
-
-
-
-
-
-
-
-
-
-
-
-#### What is a Hash Collision?
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+#### Common interview traps
+| Question | Correct Understanding |
+|---|---|
+| Does the same hash code mean two objects are equal? | No. |
+| Does a different hash code guarantee a different bucket? | No. |
+| Does HashMap always use a linked list? | No. Java 8+ can use tree bins. |
+| Does HashMap resize immediately when size equals threshold? | No. The insertion that makes the size exceed the threshold triggers resizing. |
+| Does HashMap call `hashCode()` every time during resize? | No. It uses stored hashes in modern implementations. |
+| Does Java 8 HashMap become thread-safe? | No. |
+| Does HashMap store duplicate keys? | No. A matching key replaces its value. |
+| Can HashMap store multiple null values? | Yes. |
+| Does changing a key's field affect its stored hash? | The stored hash does not automatically change, but future lookups can fail. |
+| Does every collision cause treeification? | No. Capacity and bin-size conditions matter. |
+| Does HashMap guarantee iteration order? | No. |
+| Is O(1) a guaranteed worst-case complexity? | No. It is the average expected complexity. |
 
