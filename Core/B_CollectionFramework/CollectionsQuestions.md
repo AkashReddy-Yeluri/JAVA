@@ -302,18 +302,42 @@ Correctly implementing equals() and hashCode() allows HashMap to identify equiva
 
 ======================================================
 
+Q: What if we change the load factor?
 
+Example: 
+```java
+Map<Integer, String> employees =
+    new HashMap<>(16, 0.50f);
+```
+Threshold:
+```text
+16 x 0.50 = 8
+```
+The resize threshold is lower.
 
+Compare:
 
+| Load Factor | Capacity | Threshold |
+|---:|---:|---:|
+| 0.50 | 16 | 8 |
+| 0.75 | 16 | 12 |
+| 1.00 | 16 | 16 |
 
+Answer:
 
+A lower load factor generally means:
+- More frequent resizing.
+- More empty buckets.
+- Potentially fewer collisions.
+  
+A higher load factor generally means:
+- Less frequent resizing.
+- Better space utilisation.
+- Potentially more collisions.
+  
+The default 0.75 is a practical balance.
 
-
-
-
-
-
-
+======================================================
 
 
 
