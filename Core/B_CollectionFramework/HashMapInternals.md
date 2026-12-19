@@ -385,6 +385,94 @@ HashMap calls the key's hashCode() and applies its spreading function.
 
 (Spread Hash is a technique used by Java HashMap to distribute hash values more effectively across buckets and reduce collisions.)
 
+agu agu confuse avaku lets see what is this thokalo spread hash [Spread Hash](./SpreadHash.md)
+
+**_Step 2 — Allocate the table if necessary_**
+
+If the internal table does not exist yet, HashMap allocates it.
+
+For a default HashMap, the initial table capacity is 16 in common OpenJDK implementations.
+
+**_Step 3 — Calculate the bucket index_**
+```text
+int index = (table.length - 1) & hash;
+```
+Example:
+```text
+Capacity = 16
+Hash = 101
+Index = 5
+```
+The entry should go into bucket 5.
+
+**_Step 4 — Check whether the bucket is empty_**
+
+Suppose bucket 5 is empty.
+
+HashMap directly inserts a new Node.
+
+Conceptually:
+```java
+table[5] = new Node<>(
+    hash,
+    key,
+    value,
+    null
+);
+```
+Now the bucket contains one entry.
+
+**_Step 5 — What if the bucket is already occupied?_**
+
+This is where collisions come into the picture.
+
+Suppose another key also maps to bucket 5.
+
+HashMap cannot simply overwrite the existing entry.
+
+Both entries have different keys and must be preserved.
+
+It checks whether the new key is actually equal to an existing key.
+
+If it is the same logical key, the old value is replaced.
+
+Otherwise, a new entry is added to the bucket's linked list or tree structure.
+
+We'll study collisions in detail shortly [Kindha ne undhi](#what-is-a-hash-collision)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+#### What is a Hash Collision?
+
+
+
+
+
+
+
+
+
+
+
 
 
 
