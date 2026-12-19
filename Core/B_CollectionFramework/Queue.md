@@ -389,6 +389,97 @@ By default, Java PriorityQueue uses a Min Heap.
 
 A Min Heap is a complete binary tree in which every parent is less than or equal to its children.
 ![img.png](MinHeapTree.png)
+The smallest element is always at the root.
+
+**Note**: A Heap is not a completely sorted binary tree. It only maintains the parent-child priority property.
+
+#### Max Heap
+
+A Max Heap maintains the opposite property.
+
+Every parent is greater than or equal to its children.
+```text
+          70
+        /    \
+       50     60
+      /  \   /  \
+     10  20 30  40
+```
+Java PriorityQueue can be configured as a Max Heap using a reverse-order Comparator.
+```java
+PriorityQueue<Integer> numbers = new PriorityQueue<>(Comparator.reverseOrder());
+
+numbers.offer(40);
+numbers.offer(10);
+numbers.offer(30);
+numbers.offer(20);
+
+while (!numbers.isEmpty()) {
+    System.out.println(numbers.poll());
+}
+```
+O/p:
+```text
+40
+30
+20
+10
+```
+We will study Comparator properly in the later Ordering topic.
+
+#### PriorityQueue Internal Working
+Java PriorityQueue uses an array-based binary heap.
+
+**_Why an array?_**
+
+A complete binary tree can be efficiently represented using an array.
+
+Example:
+```text
+Heap:
+
+          10
+        /    \
+       20     30
+      /  \
+     40  50
+```
+Array representation:
+```text
+Index:  0   1   2   3   4
+Value: 10  20  30  40  50
+```
+We do not need separate node objects and left/right pointers.
+
+#### Parent and child index calculations
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
