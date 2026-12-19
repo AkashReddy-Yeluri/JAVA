@@ -452,34 +452,210 @@ Value: 10  20  30  40  50
 We do not need separate node objects and left/right pointers.
 
 #### Parent and child index calculations
+For an element at index i:
+
+| Relationship | Formula (0-based indexing) |
+|---|---|
+| Parent | `(i - 1) / 2` |
+| Left child | `2 * i + 1` |
+| Right child | `2 * i + 2` |
+
+These formulas assume zero-based indexing.
+
+Example: For index 2:
+```text
+Parent      = (2 - 1) / 2 = 0
+Left child  = 2 * 2 + 1 = 5
+Right child = 2 * 2 + 2 = 6
+```
+**_Insertion — Sift Up_**
+
+Suppose we insert these elements:
+```text
+10, 20, 30, 5
+```
+Before inserting 5:
+```text
+          10
+        /    \
+       20     30
+```
+Step 1: Insert 5 at the next available position.
+```text
+          10
+        /    \
+       20     30
+      /
+     5
+```
+Step 2: Compare 5 with its parent 20.
+
+Since 5 is smaller, swap them.
+```text
+          10
+        /    \
+       5      30
+      /
+     20
+```
+Step 3: Compare 5 with its new parent 10.
+
+Since 5 is smaller, swap again.
+```text
+           5
+        /    \
+       10     30
+      /
+     20
+```
+This process is called Sift Up (also called heapify-up).
+
+**_Removal — Sift Down_**
+
+Suppose we have:
+```text
+          5
+        /    \
+       10     30
+      /  \
+     20  40
+```
+We execute:
+```java
+numbers.poll();
+```
+
+Step 1: Remove the root element, 5.
+
+Step 2: Move the last element, 40, to the root.
+```text
+          40
+        /    \
+       10     30
+      /
+     20
+```
+Step 3: Compare 40 with its children.
+
+The smallest child is 10, so swap.
+```text
+          10
+        /    \
+       40     30
+      /
+     20
+```
+Step 4: Compare 40 with its child 20 and swap again.
+```text
+          10
+        /    \
+       20     30
+      /
+     40
+```
+The heap property is restored.
+
+This process is called Sift Down (also called heapify-down).
+
+### PriorityQueue operation complexity
+| Operation | Time Complexity |
+|---|---|
+| `offer()` | O(log n) |
+| `add()` | O(log n) |
+| `poll()` | O(log n) |
+| `remove()` (head) | O(log n) |
+| `peek()` | O(1) |
+| `element()` | O(1) |
+| `contains()` | O(n) |
+| `remove(Object)` | O(n) |
+
+### PriorityQueue Important Behaviours
+
+#### Does PriorityQueue allow duplicates?
+Yes.
+```java
+PriorityQueue<Integer> numbers = new PriorityQueue<>();
+
+numbers.offer(10);
+numbers.offer(10);
+numbers.offer(20);
+
+System.out.println(numbers.size()); //3
+```
+
+#### Does PriorityQueue allow null?
+No
+```java
+PriorityQueue<Integer> numbers = new PriorityQueue<>();
+
+numbers.offer(null);
+```
+This throws NullPointerException.
+
+#### Is PriorityQueue internally sorted?
+No.
+
+It only maintains the Heap property.
+
+The head is the smallest element in a natural-order Min Heap, but the remaining elements are not guaranteed to be in sorted order.
+
+For example, the internal representation could be:
+```text
+          10
+        /    \
+       20     30
+      /  \
+     40  50
+```
+This is a valid Min Heap, but the internal array is not sorted.
+
+#### Is iteration order sorted?
+No
+```java
+PriorityQueue<Integer> numbers = new PriorityQueue<>();
+
+numbers.offer(40);
+numbers.offer(10);
+numbers.offer(30);
+numbers.offer(20);
+
+for (Integer number : numbers) {
+    System.out.println(number);
+}
+```
+The iteration order is not guaranteed to be sorted.
+
+To retrieve elements in priority order, repeatedly use poll().
+
+#### What happens when two elements have equal priority?
+The Heap does not guarantee FIFO order among elements with equal priority.
+
+If two objects compare as equal, either may be removed first.
 
 
+#### What if an object's priority changes after insertion?
+This is an important trap.
 
+PriorityQueue does not automatically rebuild its Heap when an object's priority field changes.
 
+If an object is modified after insertion, its position may no longer satisfy the intended ordering.
 
+A safer approach is to remove the object, modify it, and insert it again.
 
+### LinkedList vs PriorityQueue
+| Feature | LinkedList | PriorityQueue |
+|---|---|---|
+| Internal structure | Doubly linked list | Array-based binary heap |
+| Processing | FIFO when used as a Queue | Priority-based |
+| Duplicates | Allowed | Allowed |
+| Null | Allowed | Not allowed |
+| Thread-safe | No | No |
+| `offer()` | O(1) | O(log n) |
+| `poll()` | O(1) | O(log n) |
+| `peek()` | O(1) | O(1) |
+| Iteration order | Insertion order | Not sorted |
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+When to use which?
+- Use LinkedList as Queue when you need FIFO processing.
+- Use PriorityQueue when elements should be processed according to priority
 
