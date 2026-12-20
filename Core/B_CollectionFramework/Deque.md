@@ -247,34 +247,337 @@ Here, push() inserts at the front and pop() removes from the front.
 We will revisit these methods in detail when we study Stack, including the Queue vs Stack comparison.(Stack topic)
 
 ### ArrayDeque
+ArrayDeque is a resizable-array implementation of the Deque interface.
+
+ArrayDeque uses an array internally and manages it as a circular array.
+
+A circular array allows elements to be inserted and removed at either end without shifting all the remaining elements after every operation.
+
+Conceptual representation:
+```text
+Index:  0    1    2    3    4    5
+       [ ]  [A]  [B]  [C]  [D]  [ ]
+
+```
+The actual array positions used for the front and rear can move around the array.
+
+#### Why circular array?
+Imagine a normal array:
+```java
+[A] [B] [C] [D] [ ]
+```
+
+If we remove the first element and shift all remaining elements left, we perform unnecessary work.
+
+A circular array avoids this by advancing the front position.
+
+Conceptually:
+
+```text
+Before removal:
+
+[A] [B] [C] [D] [ ]
+
+After removing A:
+
+[ ] [B] [C] [D] [ ]
+
+Front moves to B.
+```
+The unused position can later be reused when the rear wraps around.
+
+#### Circular movement
+If an array has capacity 6 and the rear is currently at index 5, the next rear position wraps to index 0.
+
+Conceptually:
+```text
+Index:  0    1    2    3    4    5
+       [ ]  [B]  [C]  [D]  [E]  [A]
+        ^
+        |
+    Next position
+```
+This is why it is called a circular array.
+
+The exact internal implementation details vary by JDK version. 
+We will use this model to understand its behaviour.
+```java
+public class CircularArray {
+
+    int[] arr = new int[5];
+
+    int head = 0;
+    int tail = 0;
+    int size = 0;
+
+    // Insert at rear
+    void add(int value) {
+
+        if (size == arr.length) {
+            System.out.println("Array is full");
+            return;
+        }
+
+        arr[tail] = value;
+
+        tail = (tail + 1) % arr.length;
+
+        size++;
+    }
+
+    // Remove from front
+    int remove() {
+
+        if (size == 0) {
+            throw new RuntimeException("Array is empty");
+        }
+
+        int value = arr[head];
+
+        head = (head + 1) % arr.length;
+
+        size--;
+
+        return value;
+    }
+}
+```
+Suppose:
+```java
+int[] arr = new int[5];
+```
+Insert:
+```java
+add(10);
+add(20);
+add(30);
+add(40);
+add(50);
+```
+```text
+Index:   0      1      2      3      4
+        [10]   [20]   [30]   [40]   [50]
+
+Head = 0
+Tail = 0  (next insertion position, wraps around)
+Size = 5
+```
+Now the array is full.
+
+Next, remove two elements:
+```java
+remove(); // 10
+remove(); // 20
+```
+Now head moves from index 0 to index 2.
+```text
+Index:   0      1      2      3      4
+        [  ]   [  ]   [30]   [40]   [50]
+                       ↑
+                      Head
+Head = 2
+Tail = 0
+Size = 3
+```
+Notice that we did not shift 30, 40 and 50 to the left!
+
+Insert 2 more elements
+
+Perform:
+```java
+add(60);
+add(70);
+```
+First insertion:
+- tail = 0
+- Insert 60 at index 0.
+- Move tail to index 1.
+
+Second insertion:
+- tail = 1
+- Insert 70 at index 1.
+- Move tail to index 2.
+
+```text
+Index:   0      1      2      3      4
+        [60]   [70]   [30]   [40]   [50]
+                       ↑
+                      Head
+```
+Final circular array representation
+![img.png](CircularArrayRep.png)
+
+Final values:
+- Head = 2
+- Tail = 2
+- Size = 5
+
+Logical order = 30, 40, 50, 60, 70
+
+Important observation
+- Even though the physical array starts with 60, 70, the actual queue starts with 30 because head is at index 2.
+
+This is the advantage of a circular array: We reuse empty spaces at the beginning without shifting existing elements.
+
+### Important characteristics of ArrayDeque
+
+1. Implements the Deque interface.
+2. Uses a resizable array internally.
+3. Allows insertion and removal at both ends.
+4. Does not allow null elements.
+5. Allows duplicate elements.
+6. Is not thread-safe.
+7. Generally provides amortized O(1) insertion and removal at both ends.
+8. Does not have a fixed capacity limit like a bounded queue, although it is constrained by available memory and implementation limits.
+9. Supports forward and descending iteration.
+10. Is generally a good choice when we need a non-thread-safe Deque.
 
 
+### How ArrayDeque grows
+When the internal array becomes full, ArrayDeque grows its storage.
 
+Conceptually:
+1. Allocate a larger array.
+2. Copy existing elements into the new array.
+3. Arrange the elements in the appropriate order.
+4. Update the internal front and rear positions.
+5. Continue operations using the new array.
 
+A growth operation can take O(n) time, but insertions at the ends are amortized O(1).
 
+### LinkedList as a Deque
+LinkedList also implements the Deque interface.
 
+It uses a doubly linked list internally.
+![img.png](LinkedListDeque.png)
 
+#### How it works
+Each node stores:
+- Element.
+- Previous node reference.
+- Next node reference.
 
+When adding at the front:
+```java
+deque.addFirst("New Task");
+```
+A new node is linked before the current first node.
 
+When adding at the rear:
+```java
+deque.addLast("New Task");
+```
+A new node is linked after the current last node.
 
+Both operations take O(1) time.
 
+Example
+```java
+Deque<String> tasks = new LinkedList<>();
 
+tasks.addFirst("Task-102");
+tasks.addFirst("Task-101");
+tasks.addLast("Task-103");
 
+System.out.println(tasks);
 
+System.out.println(tasks.removeFirst());
+System.out.println(tasks.removeLast());
 
+System.out.println(tasks);
+```
+O/p:
+```text
+[Task-101, Task-102, Task-103]
 
+Task-101
+Task-103
 
+[Task-102]
+```
 
+### Important characteristics
+- Uses a doubly linked list.
+- Allows null elements.
+- Allows duplicates.
+- Supports both-end insertion and removal.
+- Does not require array resizing.
+- Has additional memory overhead for node references.
+- Is not thread-safe.
 
+### ArrayDeque vs LinkedList
 
+Both implement the `Deque` interface, but their internal structures are different.
 
+| Feature | ArrayDeque | LinkedList |
+|---|---|---|
+| Internal structure | Resizable circular array | Doubly linked list |
+| Insertion at front | Amortized O(1) | O(1) |
+| Insertion at rear | Amortized O(1) | O(1) |
+| Removal at front | O(1) | O(1) |
+| Removal at rear | O(1) | O(1) |
+| Access first element | O(1) | O(1) |
+| Access last element | O(1) | O(1) |
+| Null elements | Not allowed | Allowed |
+| Duplicate elements | Allowed | Allowed |
+| Thread-safe | No | No |
+| Memory overhead | Generally lower | Higher due to node references |
+| Resizing | Yes, when capacity needs to grow | No array resizing required |
 
+### Why is ArrayDeque generally preferred?
+Consider an application where we frequently add and remove tasks from both ends.
 
+With ArrayDeque:
+- Elements are stored in a contiguous array.
+- No separate node object is required for every element.
+- It generally has better memory locality.
+- It avoids allocating a node for each insertion.
+  
+With LinkedList:
+- Each insertion creates a node.
+- Each node stores references to its neighbours.
+- More memory is required for node management.
 
+Therefore, ArrayDeque is generally preferred over LinkedList for Deque operations when null elements are not required.
 
+This is not an absolute rule. The actual choice depends on application requirements.
 
+### When should we use each?
+| Requirement | Recommended Choice |
+|---|---|
+| General-purpose Deque | `ArrayDeque` |
+| Frequent insertion/removal at both ends | `ArrayDeque` |
+| Need to store null elements | `LinkedList` |
+| Need both List and Deque operations on the same object | `LinkedList` |
+| Want lower node-allocation overhead | `ArrayDeque` |
 
+### Additional Deque methods
+Two methods should also be included in our Deque:
+- removeFirstOccurrence(Object o) — removes the first matching occurrence when searching from the front.
+- removeLastOccurrence(Object o) — removes the last matching occurrence when searching from the front (equivalently, the first matching occurrence from the rear).
+  
+Example:
+```java
+Deque<Integer> numbers = new ArrayDeque<>();
 
+numbers.add(10);
+numbers.add(20);
+numbers.add(30);
+numbers.add(20);
+numbers.add(40);
+numbers.add(20);
 
+//[10, 20, 30, 20, 40, 20]
 
+numbers.removeFirstOccurrence(20);
+
+System.out.println(numbers);
+// [10, 30, 20, 40, 20]
+
+numbers.removeLastOccurrence(20);
+
+System.out.println(numbers);
+// [10, 30, 20, 40]
+```
+Both methods take O(n) time in the general case.
 
