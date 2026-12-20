@@ -503,7 +503,7 @@ Important characteristics of interfaces
    
 Point to Remember: An interface defines what a class should do, while the implementing class defines how it should do it.
 
-5. Enums (Enumeration)
+#### 5. Enums (Enumeration)
 
    An Enum is a special type in Java used to define a fixed set of predefined constants.
 
