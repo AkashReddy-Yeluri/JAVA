@@ -400,6 +400,63 @@ This is one reason immutable objects make good Map keys.
 
 ===================================================================
 
+Q: Vector is fully thread safe?
+
+Answer: No
+
+Incorrect:
+
+"Vector is synchronized, so any operation involving Vector is automatically thread-safe."
+
+Correct:
+
+Individual methods are synchronized. Compound operations and iteration still need appropriate synchronization.
+
+===================================================================
+
+Q: Is Vector deprecated?
+
+Answer: 
+No. It is a legacy class, but it is not deprecated.
+
+===================================================================
+
+Q: What is the purpose of trimToSize()?
+
+Answer:
+
+It reduces the internal array capacity to the current number of elements.
+
+===================================================================
+
+Q: What happens if two threads call add() on the same Vector?
+
+Answer:
+
+The synchronized methods serialize those individual method executions using the same Vector object's monitor.
+
+==================================================================
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
