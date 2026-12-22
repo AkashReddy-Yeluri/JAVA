@@ -179,7 +179,7 @@ The value is not important.
 
 This explains why understanding HashMap internals is important before going deeper into HashSet.
 
-We'll study hashing, buckets, collisions, equals(), hashCode(), resizing, and tree bins in a separate topic.
+We'll study hashing, buckets, collisions, equals(), hashCode(), resizing, and tree bins in a separate topic😁.
 
 #### How does HashSet prevent duplicates?
 Let's understand with an example.
