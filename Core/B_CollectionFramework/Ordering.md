@@ -751,35 +751,443 @@ For Stream.toList(), the returned list is unmodifiable.
 
 
 ### How ordering works in TreeSet
+Remember:
+- HashSet uses hashing to identify duplicate elements.
+- TreeSet uses ordering and comparison to determine where elements belong.
 
+TreeSet stores elements in sorted order
 
+Internally, TreeSet is backed by a TreeMap, which uses a Red-Black Tree
 
+#### TreeSet with natural ordering
+```java
+TreeSet<Integer> numbers = new TreeSet<>();
 
+numbers.add(50);
+numbers.add(10);
+numbers.add(30);
+numbers.add(20);
 
+System.out.println(numbers); //[10, 20, 30, 50]
+```
+Integer already implements Comparable, so TreeSet can use its natural ordering
 
+#### TreeSet with custom Comparator
+Suppose we want products sorted by price descending
 
+```java
+TreeSet<Product> products =
+        new TreeSet<>(
+            Comparator.comparingDouble(
+                (Product p) -> p.price
+            ).reversed()
+        );
 
+products.add(new Product(101, "Laptop", 60000));
+products.add(new Product(102, "Mouse", 500));
+products.add(new Product(103, "Keyboard", 1500));
+```
+The TreeSet maintains this order automatically:
+```text
+Laptop       60000
+Keyboard     1500
+Mouse        500
+```
+We don't need to call Collections.sort() after every insertion.
 
+#### What happens when compare() returns zero?
+Consider:
+```java
+TreeSet<Product> products =
+        new TreeSet<>(
+            Comparator.comparingDouble(
+                (Product p) -> p.price
+            )
+        );
 
+products.add(new Product(101, "Laptop", 60000));
+products.add(new Product(102, "Gaming Laptop", 60000));
+```
+Both products have the same price.
 
+The Comparator compares only price.
 
+Therefore:
 
+```text
+Double.compare(60000, 60000)
+```
+returns zero.
 
+What happens?
 
+**_TreeSet treats the second element as a duplicate according to its ordering and does not add it_**
 
+The second product is not inserted, even though its product ID and name are different.
 
+Result:
+```text
+[Laptop - 60000]
+```
 
+Why does this happen?
 
+TreeSet uses the comparison result to determine whether two elements are equivalent for set membership.
 
+Its important rule is:
+```text
+compare(first, second) == 0
+             |
+             v
+TreeSet considers them equivalent
+             |
+             v
+Second element is not added
+```
+This is different from HashSet, which primarily uses hashCode() and equals()
 
+How do we fix it? because we lost a product here after comparison
 
+If products with the same price must both be stored, include another field as a tie-breaker
+```java
+Comparator<Product> comparator =
+        Comparator.comparingDouble((Product p) -> p.price)
+                  .thenComparingInt(p -> p.productId);
+```
+Now:
+- First compare price.
+- If price is equal, compare product ID.
+  
+The two products can coexist because their product IDs differ.
 
+### Comparable and TreeSet
+The same rule applies when TreeSet uses Comparable.
 
+Suppose:
+```java
+@Override
+public int compareTo(Product other) {
+    return Double.compare(this.price, other.price);
+}
+```
+If two products have the same price, compareTo() returns zero.
 
+TreeSet treats them as equivalent for insertion, even if equals() returns false.
 
+Interview takeaway: TreeSet uniqueness is determined by its comparison ordering, not independently by equals().
 
+For a well-behaved SortedSet, the ordering should ideally be consistent with equals. Otherwise, the set may behave differently from the general Set contract.
 
+### How ordering works in TreeMap
+TreeMap is a Map implementation that maintains its keys in sorted order.
 
+It uses either:
+- Natural ordering of keys through Comparable.
+- A supplied Comparator.
+
+```java
+TreeMap<Integer, String> employees = new TreeMap<>();
+
+employees.put(103, "Alice");
+employees.put(101, "Bob");
+employees.put(102, "Charlie");
+
+System.out.println(employees); //{101=Bob, 102=Charlie, 103=Alice}
+```
+The keys are automatically sorted.
+
+#### TreeMap with custom Comparator
+```java
+TreeMap<Integer, String> employees =
+        new TreeMap<>(Comparator.reverseOrder());
+
+employees.put(103, "Alice");
+employees.put(101, "Bob");
+employees.put(102, "Charlie");
+
+System.out.println(employees); //{103=Alice, 102=Charlie, 101=Bob}
+```
+
+#### What happens when compare() returns zero in TreeMap?
+
+Consider:
+```java
+TreeMap<Product, String> productMap =
+        new TreeMap<>(
+            Comparator.comparingDouble(
+                (Product p) -> p.price
+            )
+        );
+
+productMap.put(
+    new Product(101, "Laptop", 60000),
+    "Available"
+);
+
+productMap.put(
+    new Product(102, "Gaming Laptop", 60000),
+    "Out of stock"
+);
+```
+Both keys have the same comparison value.
+
+TreeMap treats them as the same key for ordering purposes.
+
+The second put() replaces the value associated with the existing key.
+
+It does not create another mapping.
+
+#### TreeSet vs TreeMap behaviour
+
+| Situation | TreeSet | TreeMap |
+|---|---|---|
+| Comparison returns negative | Element is placed according to the defined ordering. | Entry is placed according to key ordering. |
+| Comparison returns positive | Element is placed according to the defined ordering. | Entry is placed according to key ordering. |
+| Comparison returns zero | New element is not added because it is considered a duplicate. | Existing mapping's value is replaced because the key is considered equivalent. |
+| Comparison mechanism | `Comparable` / `Comparator` | `Comparable` / `Comparator` |
+
+### Ordering in PriorityQueue
+
+Now let's connect this topic with our earlier Queue lesson.
+
+We previously studied:
+- PriorityQueue fundamentals.
+- Min-heap and max-heap.
+- Internal array representation.
+- Sift-up and sift-down.
+- Heap operations and complexities.
+
+We deliberately deferred custom-object ordering to this topic.
+
+Let's complete that now.
+
+#### Default PriorityQueue ordering
+By default, PriorityQueue uses natural ordering.
+
+For Integer:
+```java
+PriorityQueue<Integer> queue = new PriorityQueue<>();
+
+queue.offer(50);
+queue.offer(10);
+queue.offer(30);
+queue.offer(20);
+```
+Now:
+```java
+System.out.println(queue.poll());
+System.out.println(queue.poll());
+System.out.println(queue.poll());
+System.out.println(queue.poll());
+```
+O/p:
+```text
+10
+20
+30
+50
+```
+This is a min-heap.
+
+#### PriorityQueue with reverse ordering
+````java
+PriorityQueue<Integer> queue =
+        new PriorityQueue<>(Comparator.reverseOrder());
+
+queue.offer(50);
+queue.offer(10);
+queue.offer(30);
+queue.offer(20);
+````
+```text
+50
+30
+20
+10
+```
+Now it behaves as a max-heap.
+
+#### PriorityQueue with custom objects
+Suppose a task-management application has tasks with different priorities.
+```java
+class Task {
+
+    int taskId;
+    String taskName;
+    int priority;
+
+    Task(int taskId, String taskName, int priority) {
+        this.taskId = taskId;
+        this.taskName = taskName;
+        this.priority = priority;
+    }
+
+    @Override
+    public String toString() {
+        return taskName + " - Priority " + priority;
+    }
+}
+```
+Requirement:
+- Priority 1 is most important.
+- Priority 2 is next.
+- Priority 3 is less important.
+
+Create a Comparator:
+```java
+Comparator<Task> taskComparator =
+        Comparator.comparingInt(task -> task.priority);
+```
+
+Create the PriorityQueue:
+```java
+PriorityQueue<Task> tasks =
+        new PriorityQueue<>(taskComparator);
+
+tasks.offer(new Task(101, "Fix payment failure", 1));
+tasks.offer(new Task(102, "Update product image", 3));
+tasks.offer(new Task(103, "Resolve login issue", 2));
+```
+Now poll:
+```java
+while (!tasks.isEmpty()) {
+    System.out.println(tasks.poll());
+}
+```
+O/p:
+```text
+Fix payment failure - Priority 1
+Resolve login issue - Priority 2
+Update product image - Priority 3
+```
+
+**_Reverse task priority_**
+
+Suppose a larger number represents higher priority.
+
+We can use:
+```java
+Comparator<Task> taskComparator =
+        Comparator.comparingInt(
+            (Task task) -> task.priority
+        ).reversed();
+```
+Now priority 3 is processed first.
+
+#### Multiple-field ordering in PriorityQueue
+
+Suppose tasks have:
+- Priority.
+- Creation time.
+- Task ID.
+
+Requirement:
+1. Higher priority first.
+2. If priority is equal, older task first.
+3. If both are equal, smaller task ID first.
+
+Assume lower numeric priority means higher importance, and createdAt is a LocalDateTime.
+````java
+Comparator<Task> taskComparator =
+        Comparator.comparingInt((Task task) -> task.priority)
+                  .thenComparing(task -> task.createdAt)
+                  .thenComparingInt(task -> task.taskId);
+````
+This creates a clear multi-level ordering rule.
+
+#### What happens when two PriorityQueue elements compare as zero?
+Unlike TreeSet, PriorityQueue permits duplicate elements and does not remove an element merely because comparison returns zero.
+
+For example:
+```java
+PriorityQueue<Integer> queue = new PriorityQueue<>();
+
+queue.offer(10);
+queue.offer(10);
+queue.offer(20);
+
+System.out.println(queue.size()); // 3
+```
+Both 10 values are stored.
+
+For custom objects, if two tasks have the same priority, both remain in the queue.
+
+However, their relative polling order is not guaranteed to be stable.
+
+#### Is PriorityQueue iteration sorted?
+No.
+
+This is a very important interview trap.
+```java
+PriorityQueue<Integer> queue = new PriorityQueue<>();
+
+queue.offer(40);
+queue.offer(10);
+queue.offer(30);
+queue.offer(20);
+
+System.out.println(queue);
+```
+Do not expect the printed order to be:
+```text
+[10, 20, 30, 40]
+```
+The internal representation is a heap, not a fully sorted array.
+
+To obtain priority order, repeatedly use:
+```java
+while (!queue.isEmpty()) {
+    System.out.println(queue.poll());
+}
+```
+
+#### What if an object's priority changes after insertion?
+
+Consider:
+```java
+Task taskA = new Task(101, "Payment issue", 1);
+Task taskB = new Task(102, "Image update", 3);
+
+PriorityQueue<Task> tasks =
+        new PriorityQueue<>(
+            Comparator.comparingInt(task -> task.priority)
+        );
+
+tasks.offer(taskA);
+tasks.offer(taskB);
+```
+Now change:
+```java
+taskB.priority = 0;
+```
+
+We might expect taskB to become the highest-priority element.
+
+But PriorityQueue does not automatically rebuild its heap when an object's comparison field changes.
+
+The queue can now have an ordering inconsistent with the current object values.
+
+**Safer approach**: Remove the object, modify its priority, and insert it again.
+```java
+tasks.remove(taskB);
+
+taskB.priority = 0;
+
+tasks.offer(taskB);
+```
+This restores the heap ordering.
+
+Remember this interview point:
+
+Do not mutate fields used for comparison while an object is stored in a TreeSet, TreeMap key, or PriorityQueue. Their internal ordering structures are not automatically rebuilt.
+
+### Ordering contract and important rules
+
+Java comparison logic must obey certain rules.
+
+Writing a Comparator that returns negative, zero or positive values is not enough. The comparison must be consistent.
+
+#### 1. Sign symmetry
 
 
 
