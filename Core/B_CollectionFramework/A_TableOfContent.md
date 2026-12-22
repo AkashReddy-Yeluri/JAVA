@@ -10,6 +10,8 @@
 - [Vector](Vector.md)
 - [Stack](Stack.md)
 - [Ordering](Ordering.md)
+- [Iteration](Iteration.md)
+- [Iteration Terminology](IterationTerminology.md)
 - 
 - [Collection Questions](CollectionsQuestions.md)
 
