@@ -606,7 +606,7 @@ For ArrayList, removing an element structurally modifies its internal state and 
 
 The Iterator detects that the collection's structural modification count no longer matches its expected modification count.
 
-We will examine this mechanism deeply in Topic 12.()
+We will learn this deeply in IterationTerminology [Concurrent Modification](./IterationTerminology.md#what-is-concurrent-modification)
 
 Approach 2: Using Iterator.remove()
 

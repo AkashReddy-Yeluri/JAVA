@@ -257,3 +257,23 @@ Answer:
 
 Yes. Java provides inherited constructors only through explicit constructor calls, not automatic constructor inheritance. If no constructor is declared, Java generates a default no-argument constructor that invokes the parent's no-argument constructor, if accessible.
 
+========================================================
+
+Q: Can a try block exist without catch in Java when resources are used?
+
+Yes! In Java, a try block can exist without a catch block when using Try-with-resources.
+
+Example:
+```java
+try (FileReader fr = new FileReader("test.txt")) {
+    System.out.println("Reading file...");
+}
+```
+Why is it allowed?
+- In normal Java try, a catch or finally block is mandatory.
+- In try-with-resources, a catch or finally block is optional.
+- Java automatically closes the declared resources after execution, even if an exception occurs.
+- Any exception that is not handled inside the method is propagated to the caller.
+
+So, A try block without catch or finally is allowed in Java if it declares at least one resource using try-with-resources syntax.
+
