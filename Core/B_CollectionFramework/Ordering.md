@@ -1188,23 +1188,206 @@ Java comparison logic must obey certain rules.
 Writing a Comparator that returns negative, zero or positive values is not enough. The comparison must be consistent.
 
 #### 1. Sign symmetry
+if:
+```java
+compare(a, b) < 0
+```
+then:
+```java
+compare(b, a) > 0
+```
+Similarly, if comparison returns zero in one direction, it should return zero in the other direction.
 
+#### 2. Transitivity
 
+If:
+```text
+A < B
+B < C
+```
+Then:
+```text
+A < C
+```
+The comparison must maintain a consistent ordering.
 
+#### 3. Consistency of repeated comparisons
+If neither object changes between comparisons, comparing the same two objects should give a consistent result.
 
+#### 4. Consistency with equals
+Ideally:
+```java
+compare(a, b) == 0
+```
+should mean:
+```java
+a.equals(b)
+```
+However, this consistency is not strictly required by the Comparator interface.
 
+If comparison is inconsistent with equals, sorted collections such as TreeSet and TreeMap can behave unexpectedly compared with ordinary Set and Map expectations.
 
+### Complexity of different ordering operations
+| Operation | Typical Complexity |
+|---|---|
+| Sorting a List | O(n log n) |
+| Comparing two objects | Depends on comparison logic |
+| `TreeSet.add()` | O(log n) |
+| `TreeSet.remove()` | O(log n) |
+| `TreeSet.contains()` | O(log n) |
+| `TreeMap.put()` | O(log n) |
+| `TreeMap.get()` | O(log n) |
+| `PriorityQueue.offer()` | O(log n) |
+| `PriorityQueue.poll()` | O(log n) |
+| `PriorityQueue.peek()` | O(1) |
+| `PriorityQueue.contains()` | O(n) |
+| `PriorityQueue.remove(Object)` | O(n) |
 
+The complexity of comparison itself can add to the total cost. For example, comparing long strings can take more time than comparing integer IDs.
 
+### Binary search and ordering
+Binary search requires the list to be sorted according to the same ordering used for the search.
 
+Example:
+```java
+List<Integer> numbers =
+        new ArrayList<>(List.of(10, 20, 30, 40, 50));
 
+int index = Collections.binarySearch(numbers, 30);
 
+System.out.println(index); //2
+```
+For custom objects:
+```java
+Comparator<Product> priceComparator =
+        Comparator.comparingDouble(p -> p.price);
 
+products.sort(priceComparator);
 
+int index = Collections.binarySearch(
+    products,
+    new Product(104, "Monitor", 10000),
+    priceComparator
+);
+```
+The Comparator used for binary search must match the list's sorting order.
 
+If the list is not sorted according to that ordering, the result is undefined.
 
+### Complete Comparable and Comparator examples
+Let's bring the concepts together in one application-level example.
 
+Suppose an inventory system needs to sort products in several ways.
 
+Product class
+```java
 
+class Product {
 
+    private final int productId;
+    private final String productName;
+    private final double price;
+    private final int stockQuantity;
+
+    public Product(
+            int productId,
+            String productName,
+            double price,
+            int stockQuantity) {
+
+        this.productId = productId;
+        this.productName = productName;
+        this.price = price;
+        this.stockQuantity = stockQuantity;
+    }
+
+    public int getProductId() {
+        return productId;
+    }
+
+    public String getProductName() {
+        return productName;
+    }
+
+    public double getPrice() {
+        return price;
+    }
+
+    public int getStockQuantity() {
+        return stockQuantity;
+    }
+
+    @Override
+    public String toString() {
+        return productName
+                + " | Price: " + price
+                + " | Stock: " + stockQuantity;
+    }
+}
+```
+Main class:
+```java
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+public class ProductSortingExample {
+
+    public static void main(String[] args) {
+
+        List<Product> products = new ArrayList<>();
+
+        products.add(new Product(103, "Mouse", 500, 100));
+        products.add(new Product(101, "Laptop", 60000, 15));
+        products.add(new Product(102, "Keyboard", 1500, 40));
+        products.add(new Product(104, "Monitor", 60000, 20));
+
+        // 1. Sort by product ID
+        products.sort(
+            Comparator.comparingInt(Product::getProductId)
+        );
+
+        System.out.println("By ID:");
+        products.forEach(System.out::println);
+
+        // 2. Sort by price ascending
+        products.sort(
+            Comparator.comparingDouble(Product::getPrice)
+        );
+
+        System.out.println("\nBy price ascending:");
+        products.forEach(System.out::println);
+
+        // 3. Sort by price descending
+        products.sort(
+            Comparator.comparingDouble(Product::getPrice)
+                      .reversed()
+        );
+
+        System.out.println("\nBy price descending:");
+        products.forEach(System.out::println);
+
+        // 4. Sort by price ascending,
+        //    then product name ascending
+        products.sort(
+            Comparator.comparingDouble(Product::getPrice)
+                      .thenComparing(Product::getProductName)
+        );
+
+        System.out.println("\nBy price and name:");
+        products.forEach(System.out::println);
+
+        // 5. Sort by stock quantity descending
+        products.sort(
+            Comparator.comparingInt(Product::getStockQuantity)
+                      .reversed()
+        );
+
+        System.out.println("\nBy stock descending:");
+        products.forEach(System.out::println);
+    }
+}
+```
+This example demonstrates how the same collection of objects can be sorted using different comparison rules without modifying the Product class.
 
