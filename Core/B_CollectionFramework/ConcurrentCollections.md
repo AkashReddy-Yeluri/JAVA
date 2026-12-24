@@ -416,7 +416,7 @@ while (iterator.hasNext()) {
     System.out.println(iterator.next());
 }
 ```
-The Iterator may observe "Monitor", but you must not depend on it being observed.
+The Iterator may observe "Monitor", but we must not depend on it being observed.
 
 This differs from CopyOnWriteArrayList, where an Iterator traverses a snapshot.
 
@@ -455,4 +455,627 @@ products.remove(102, "Keyboard");
 | Performance under concurrency | Not suitable without coordination | Often high contention | Better concurrent scalability |
 | Legacy status | Modern general-purpose Map | Legacy class | Modern concurrent Map |
 
+### CopyOnWriteArrayList (Can be skipped not so important)
+`CopyOnWriteArrayList` is a thread-safe implementation of the List interface
+
+It is particularly useful when:
+- Reads are frequent.
+- Writes are relatively rare.
+- Traversal needs a stable snapshot.
+- Multiple threads need to access a shared List
+
+Example:
+```java
+CopyOnWriteArrayList<String> products = new CopyOnWriteArrayList<>();
+
+products.add("Laptop");
+products.add("Keyboard");
+products.add("Mouse");
+```
+
+#### Why is it called CopyOnWriteArrayList?
+Because when a modification occurs, it creates a new backing array rather than changing the array currently used by existing Iterators.
+
+(A backing array is the actual internal array in memory that a collection uses to store its elements)
+
+Consider:
+```java
+CopyOnWriteArrayList<String> products = new CopyOnWriteArrayList<>();
+
+products.add("Laptop");
+products.add("Keyboard");
+products.add("Mouse");
+
+Iterator<String> iterator = products.iterator();
+
+products.add("Monitor");
+
+while (iterator.hasNext()) {
+    System.out.println(iterator.next());
+}
+```
+O/p:
+```text
+Laptop
+Keyboard
+Mouse
+```
+The Iterator uses the array snapshot captured when it was created.
+
+It does not include "Monitor".
+
+Monitor is not printed because the Iterator was created before Monitor was added.
+
+Conceptually:
+1. The current array contains existing elements.
+2. A thread requests a modification.
+3. The implementation creates a new array.
+4. Existing elements are copied into the new array.
+5. The requested change is applied.
+6. The List publishes the new array.
+7. Existing Iterators continue to use their old array snapshot.
+
+Important properties
+- Thread-safe for its supported List operations.
+- Allows null elements.
+- Reads generally do not require acquiring the same write lock used by modifications.
+- Writes are relatively expensive because a new array is created.
+- Iterators are snapshot-based.
+- Iterator modification methods are unsupported.
+
+#### Why is it good for read-heavy applications?
+Imagine an application that maintains a list of registered event listeners.
+- Many threads read the listeners.
+- New listeners are registered occasionally.
+- Existing listeners are rarely removed.
+
+CopyOnWriteArrayList can be useful because reads and iteration are common, while modifications are relatively rare.
+
+#### When should we avoid it?
+Suppose an application stores 100,000 frequently changing product records.
+
+If multiple threads constantly add and remove products, repeatedly copying the backing array becomes expensive.
+
+The write operation has O(n) copying cost.
+
+Therefore, CopyOnWriteArrayList is not a good choice for write-heavy workloads.
+
+#### CopyOnWriteArraySet
+CopyOnWriteArraySet is a thread-safe Set implementation backed by a CopyOnWriteArrayList.
+
+It provides:
+- No duplicate elements.
+- Snapshot-based iteration.
+- Thread-safe supported operations.
+- Read-heavy usage characteristics.
+
+Example:
+```java
+CopyOnWriteArraySet<String> activeUsers = new CopyOnWriteArraySet<>();
+
+activeUsers.add("Alice");
+activeUsers.add("Bob");
+activeUsers.add("Alice");
+
+System.out.println(activeUsers);
+```
+Alice, Bob -> Only one "Alice" is stored.
+
+#### When would we use it?
+Examples:
+- Event listener registries.
+- Small sets of registered callbacks.
+- Application configuration that changes rarely but is read frequently.
+
+It is not suitable for large, frequently changing Sets because writes may require copying the backing array and checking for duplicates.
+
+### Concurrent Queues
+Java provides concurrent Queue implementations for situations where multiple threads need to add and retrieve elements
+
+There are two broad categories worth understanding:
+1. Non-blocking concurrent queues.
+2. Blocking queues.
+
+#### ConcurrentLinkedQueue
+ConcurrentLinkedQueue is a thread-safe, non-blocking FIFO Queue.
+
+Package:
+```java
+java.util.concurrent.ConcurrentLinkedQueue
+```
+
+Example:
+```java
+ConcurrentLinkedQueue<String> tasks = new ConcurrentLinkedQueue<>();
+
+tasks.offer("Process Payment");
+tasks.offer("Send Email");
+tasks.offer("Generate Invoice");
+
+System.out.println(tasks.poll());
+```
+
+Output:
+```text
+Process Payment
+```
+
+#### Important properties
+- Thread-safe.
+- FIFO ordering.
+- Non-blocking operations.
+- Does not allow null elements.
+- Uses a linked-node structure.
+- Its Iterators are weakly consistent.
+
+#### What does non-blocking mean?
+Non-blocking means that an operation does not wait for another thread to release a traditional lock before it can make progress.
+
+ConcurrentLinkedQueue uses CAS-based coordination.
+
+It is based on a linked structure with atomic updates to its internal node references.
+
+This does not mean every operation completes instantly or that threads can never experience contention. It means the implementation provides non-blocking progress guarantees rather than relying on a traditional blocking lock for its main Queue operations.
+
+#### Common methods
+
+| Method | Purpose |
+|---|---|
+| `offer(e)` | Inserts an element and returns `true` on success or `false` if insertion fails due to capacity restrictions. |
+| `poll()` | Retrieves and removes the head, or returns `null` if the Queue is empty. |
+| `peek()` | Retrieves the head without removing it, or returns `null` if the Queue is empty. |
+| `isEmpty()` | Checks whether the Queue is empty. |
+| `size()` | Returns the number of elements in the Queue. |
+| `remove(Object o)` | Removes the first matching element, returning `true` if removed or `false` if not found. |
+| `contains(Object o)` | Checks whether the Queue contains a matching element. |
+
+**_Important_**: size() may require traversal and can be O(n). It is also an observation that can become outdated immediately under concurrent modifications.
+
+Practical application
+
+Imagine a system that receives background tasks from multiple request-processing threads.
+```java
+ConcurrentLinkedQueue<String> taskQueue = new ConcurrentLinkedQueue<>();
+```
+Multiple producer threads can add tasks:
+```java
+taskQueue.offer("Send Invoice");
+taskQueue.offer("Send Confirmation Email");
+```
+A worker thread can retrieve them:
+```java
+String task = taskQueue.poll();
+```
+If the Queue is empty, poll() returns null.
+
+The worker must decide how to handle an empty Queue, such as retrying, sleeping, or using a different blocking Queue.
+
+#### ConcurrentLinkedDeque
+ConcurrentLinkedDeque is a thread-safe, non-blocking Deque.
+
+It supports insertion and removal from both ends.
+
+Example:
+```java
+ConcurrentLinkedDeque<String> history = new ConcurrentLinkedDeque<>();
+
+history.offerFirst("Page A");
+history.offerLast("Page B");
+history.offerLast("Page C");
+
+System.out.println(history.pollFirst());
+System.out.println(history.pollLast());
+```
+O/p:
+```text
+Page A
+Page C
+```
+#### Important methods
+| Method | Purpose |
+|---|---|
+| `offerFirst(e)` | Inserts an element at the front. Returns `false` if insertion fails due to capacity restrictions. |
+| `offerLast(e)` | Inserts an element at the end. Returns `false` if insertion fails due to capacity restrictions. |
+| `pollFirst()` | Retrieves and removes the front element, or returns `null` if empty. |
+| `pollLast()` | Retrieves and removes the last element, or returns `null` if empty. |
+| `peekFirst()` | Retrieves the front element without removing it, or returns `null` if empty. |
+| `peekLast()` | Retrieves the last element without removing it, or returns `null` if empty. |
+| `removeFirstOccurrence(Object o)` | Removes the first matching occurrence and returns `true`, or returns `false` if not found. |
+| `removeLastOccurrence(Object o)` | Removes the last matching occurrence and returns `true`, or returns `false` if not found. |
+
+#### When should we use it?
+Use ConcurrentLinkedDeque when multiple threads need to access a shared double-ended Queue.
+
+Examples include:
+- Concurrent task scheduling.
+- Shared work queues.
+- Work-stealing-style application structures (though specialised ForkJoinPool structures are generally used for actual work stealing).
+
+Its Iterators are weakly consistent.
+
+### BlockingQueue
+A BlockingQueue is a Queue designed for producer-consumer scenarios.
+
+It provides operations that can wait when necessary.
+
+This is different from ConcurrentLinkedQueue.
+
+#### What is the Producer-Consumer problem?
+Imagine an application that processes customer orders.
+- Producer threads generate orders.
+- Consumer threads process orders.
+
+The Producer puts orders into a Queue.
+
+The Consumer retrieves orders from the Queue.
+![img.png](ProducerConsumerProb.png)
+
+#### What does blocking mean?
+There are two important situations.
+
+Situation 1: Queue is empty
+
+A Consumer calls:
+```java
+taskQueue.take();
+```
+If the Queue is empty, the Consumer waits until an element becomes available.
+
+Situation 2: Queue is full
+
+For a bounded BlockingQueue, a Producer calls:
+```java
+taskQueue.put(task);
+```
+If the Queue is full, the Producer waits until space becomes available.
+
+This is useful because we don't need to write all the waiting and notification logic ourselves.
+
+#### BlockingQueue method comparison
+
+| Operation | Throws Exception | Returns Special Value | Blocks |
+|---|---|---|---|
+| Insert | `add(e)` | `offer(e)` | `put(e)` |
+| Remove | `remove()` | `poll()` | `take()` |
+| Examine | `element()` | `peek()` | No blocking equivalent |
+
+There are also timed methods:
+```java
+offer(element, timeout, unit);
+poll(timeout, unit);
+```
+These wait up to the specified time.
+
+Important implementations
+
+| Implementation | Description |
+|---|---|
+| `ArrayBlockingQueue` | Bounded BlockingQueue backed by an array. |
+| `LinkedBlockingQueue` | BlockingQueue backed by linked nodes, with an optional capacity limit. |
+| `PriorityBlockingQueue` | Unbounded BlockingQueue that retrieves elements in priority order. |
+| `DelayQueue` | BlockingQueue whose elements become available for retrieval only after their delay expires. |
+| `SynchronousQueue` | Direct handoff between a producer and a consumer, with no internal storage capacity. |
+
+1. ArrayBlockingQueue
+
+A bounded BlockingQueue backed by an array.
+```java
+BlockingQueue<String> tasks = new ArrayBlockingQueue<>(3);
+
+tasks.put("Task A");
+tasks.put("Task B");
+tasks.put("Task C");
+```
+Capacity is 3.
+
+A fourth put() waits until space becomes available.
+
+Important characteristics:
+- Fixed capacity.
+- FIFO ordering.
+- Uses a circular array.
+- Supports optional fairness policy.
+- Does not allow null elements.
+
+2. LinkedBlockingQueue
+
+A BlockingQueue backed by linked nodes.
+```java
+BlockingQueue<String> tasks = new LinkedBlockingQueue<>(100);
+```
+This Queue has a capacity of 100.
+
+If no capacity is specified, its maximum capacity is Integer.MAX_VALUE.
+
+It is important to specify a practical capacity in many applications so that producers cannot cause an unbounded accumulation of pending work.
+
+3. PriorityBlockingQueue
+
+A thread-safe BlockingQueue that retrieves elements according to priority.
+```java
+PriorityBlockingQueue<Integer> tasks = new PriorityBlockingQueue<>();
+
+tasks.offer(30);
+tasks.offer(10);
+tasks.offer(20);
+
+System.out.println(tasks.poll()); //10
+```
+Important:
+- It is not bounded in the ordinary capacity sense.
+- It uses priority ordering.
+- Its Iterator does not guarantee sorted traversal.
+- It does not allow null elements.
+- Equal-priority elements are not guaranteed to be returned in insertion order.
+
+4. DelayQueue
+
+A DelayQueue holds elements until their delay has expired.
+
+Elements must implement Delayed.
+
+Example use cases:
+- Scheduled expiration of temporary data.
+- Delayed retry tasks.
+- Time-based task processing.
+
+5. SynchronousQueue
+
+SynchronousQueue is a special BlockingQueue that does not store elements in the usual sense.
+
+It supports direct handoff between a producer and consumer.
+
+A producer's insertion must be matched by a consumer's removal.
+
+Typical use case: direct task handoff between threads.
+
+#### BlockingQueue vs ConcurrentLinkedQueue
+
+| Feature | `ConcurrentLinkedQueue` | `BlockingQueue` |
+|---|---|---|
+| Thread-safe | Yes | Yes |
+| Non-blocking operations | Yes | Supports both blocking and non-blocking operations |
+| Wait when empty | No; `poll()` returns `null` | `take()` waits for an element |
+| Wait when full | Not applicable; unbounded | `put()` waits for space if bounded and full |
+| Common use | Concurrent FIFO access without waiting for elements | Producer-consumer processing with waiting |
+
+
+### Concurrent Sorted Collections
+Java also provides concurrent implementations of sorted Maps and Sets.
+
+1. ConcurrentSkipListMap
+
+A thread-safe sorted Map.
+
+It implements the ConcurrentNavigableMap interface.
+
+Example:
+```java
+ConcurrentSkipListMap<Integer, String> employees = new ConcurrentSkipListMap<>();
+
+employees.put(103, "Employee C");
+employees.put(101, "Employee A");
+employees.put(102, "Employee B");
+
+System.out.println(employees); //{101=Employee A, 102=Employee B, 103=Employee C}
+```
+It maintains keys in sorted order.
+
+Important features
+- Thread-safe.
+- Sorted by natural ordering or supplied Comparator.
+- Does not allow null keys or values.
+- Supports range queries.
+- Iterators are weakly consistent.
+- Uses a skip-list data structure.
+
+#### What is a Skip List?
+A Skip List is a layered linked-list structure that allows faster searching than an ordinary linked list.
+
+An ordinary linked list requires O(n) traversal for searching.
+
+A Skip List uses additional forward links at different levels to skip over multiple nodes.
+
+![img.png](SkipList.png)
+
+Searching starts from a higher level and moves down when the next step would pass the target.
+
+Expected search, insertion and removal complexity is O(log n).
+
+2. ConcurrentSkipListSet
+
+A thread-safe sorted Set.
+
+Example:
+```java
+ConcurrentSkipListSet<Integer> employeeIds = new ConcurrentSkipListSet<>();
+
+employeeIds.add(103);
+employeeIds.add(101);
+employeeIds.add(102);
+
+System.out.println(employeeIds); // [101, 102, 103]
+```
+It is backed by a ConcurrentSkipListMap.
+
+Use it when we need:
+- Unique elements.
+- Sorted ordering.
+- Concurrent access.
+- Range-based operations.
+
+#### Concurrent sorted collections vs TreeMap and TreeSet
+
+| Feature | TreeMap / TreeSet | ConcurrentSkipListMap / ConcurrentSkipListSet |
+|---|---|---|
+| Sorted | Yes | Yes |
+| Thread-safe | No | Yes |
+| Internal structure | Red-Black Tree | Skip List |
+| Lookup | O(log n) | Expected O(log n) |
+| Iterators | Fail-fast | Weakly consistent |
+| Concurrent updates | Require external coordination | Supported |
+
+#### Synchronized Collections vs Concurrent Collections
+Java provides synchronized wrappers through the Collections utility class.
+
+Examples:
+```java
+List<String> products =
+        Collections.synchronizedList(new ArrayList<>());
+
+Set<String> categories =
+        Collections.synchronizedSet(new HashSet<>());
+
+Map<Integer, String> productMap =
+        Collections.synchronizedMap(new HashMap<>());
+```
+These wrappers synchronise access to the underlying collection.
+
+How are synchronized wrappers different from concurrent collections?
+
+| Feature | Synchronized wrappers | Concurrent collections |
+|---|---|---|
+| Example | `Collections.synchronizedMap()` | `ConcurrentHashMap` |
+| Thread-safe operations | Yes, through synchronization | Yes, through implementation-specific mechanisms |
+| Locking approach | Generally a common wrapper monitor | Varies by collection |
+| Concurrent reads | Can contend for the same monitor | Often allows more concurrency |
+| Iteration | Requires external synchronization on the wrapper | Depends on the collection |
+| Iterator behaviour | Usually fail-fast | Often weakly consistent or snapshot-based |
+
+#### Important: Synchronizing iteration
+Consider:
+````java
+Map<Integer, String> products =
+        Collections.synchronizedMap(new HashMap<>());
+
+products.put(101, "Laptop");
+products.put(102, "Keyboard");
+products.put(103, "Mouse");
+````
+
+Correct traversal:
+```java
+synchronized (products) {
+
+    for (Map.Entry<Integer, String> entry :
+            products.entrySet()) {
+
+        System.out.println(
+            entry.getKey() + " : " + entry.getValue()
+        );
+    }
+}
+```
+Why is synchronization necessary?
+
+Because the synchronized wrapper does not automatically hold its monitor throughout an entire iteration.
+
+Another thread could modify the Map between Iterator operations unless the traversal is coordinated.
+
+#### When should we choose each?
+Synchronized wrapper:
+- We have an ordinary collection that needs synchronized access.
+- We want a simple wrapper around an existing collection.
+- We can coordinate compound operations and iteration properly.
+  
+Concurrent collection:
+- Multiple threads frequently access the collection.
+- We need concurrency-specific operations.
+- We want suitable concurrent traversal behaviour.
+- We want to avoid unnecessary contention from a single shared monitor.
+
+#### Quick Comparison of Concurrent Collections
+This table is useful for choosing the correct implementation.
+
+| Collection | Ordering | Iteration | Best suited for |
+|---|---|---|---|
+| `ConcurrentHashMap` | No guaranteed order | Weakly consistent | Concurrent key-value access |
+| `CopyOnWriteArrayList` | List order | Snapshot | Read-heavy List |
+| `CopyOnWriteArraySet` | Insertion order | Snapshot | Read-heavy Set |
+| `ConcurrentLinkedQueue` | FIFO | Weakly consistent | Non-blocking task Queue |
+| `ConcurrentLinkedDeque` | Front-to-back or back-to-front | Weakly consistent | Concurrent Deque |
+| `ArrayBlockingQueue` | FIFO | Weakly consistent | Bounded producer-consumer Queue |
+| `LinkedBlockingQueue` | FIFO | Weakly consistent | Producer-consumer processing |
+| `PriorityBlockingQueue` | Priority at the head | Weakly consistent; not sorted | Concurrent priority processing |
+| `DelayQueue` | Earliest expiration at the head | Weakly consistent; not sorted | Delayed tasks |
+| `SynchronousQueue` | Direct handoff; no stored elements | Empty iterator | Producer-consumer handoff |
+| `ConcurrentSkipListMap` | Sorted keys | Weakly consistent | Concurrent sorted Map |
+| `ConcurrentSkipListSet` | Sorted elements | Weakly consistent | Concurrent sorted Set |
+
+
+### Real-World Application Examples
+Let's connect these concepts to actual application development.
+
+#### Scenario 1: Product cache
+An application frequently reads product information, while multiple threads update the cache.
+
+Suitable choice:
+```java
+ConcurrentHashMap<Integer, Product> productCache = new ConcurrentHashMap<>();
+```
+Reason:
+- Concurrent key-value access.
+- Atomic cache population methods.
+- Good general-purpose concurrent Map.
+
+#### Scenario 2: Event listener registry
+An application frequently reads registered listeners, but listeners are added or removed only occasionally.
+
+Suitable choice:
+```java
+CopyOnWriteArrayList<EventListener> listeners = new CopyOnWriteArrayList<>();
+```
+Reason:
+- Frequent iteration.
+- Snapshot traversal.
+- Infrequent modifications.
+
+#### Scenario 3: Background order processing
+Multiple request threads generate orders, and background workers process them.
+
+Suitable choice:
+```java
+BlockingQueue<Order> orderQueue = new ArrayBlockingQueue<>(500);
+```
+Reason:
+- Bounded capacity.
+- Producer-consumer coordination.
+- Producers can wait when the Queue is full.
+- Consumers can wait when the Queue is empty.
+
+#### Scenario 4: Shared task queue without blocking
+Multiple threads need to add and retrieve tasks, but blocking operations are not required.
+
+Suitable choice:
+```java
+ConcurrentLinkedQueue<Task> tasks = new ConcurrentLinkedQueue<>();
+```
+
+#### Scenario 5: Concurrent sorted employee records
+An application needs concurrent access to employee records ordered by employee ID.
+
+Suitable choice:
+```java
+ConcurrentSkipListMap<Integer, Employee> employees = new ConcurrentSkipListMap<>();
+```
+Reason:
+- Sorted keys.
+- Concurrent access.
+- Range operations.
+
+#### Common Mistakes and Interview Traps
+
+| Incorrect assumption | Correct understanding |
+|---|---|
+| `ConcurrentHashMap` allows null values. | It does not allow null keys or values. |
+| `ConcurrentHashMap` uses segment locking in Java 8+. | Java 8+ uses CAS and bin-level synchronization mechanisms. |
+| `ConcurrentHashMap` iterator is snapshot-based. | It is weakly consistent. |
+| `CopyOnWriteArrayList` iterator sees later additions. | It uses a snapshot and does not see later additions. |
+| `CopyOnWriteArrayList` is best for frequent writes. | It is best suited for frequent reads and infrequent writes because mutations typically copy the underlying array. |
+| `ConcurrentLinkedQueue` blocks when empty. | `poll()` returns `null` when empty. |
+| Every concurrent Queue is a `BlockingQueue`. | `ConcurrentLinkedQueue` is a non-blocking Queue. |
+| `PriorityBlockingQueue` iterator is sorted. | Iteration is not guaranteed to be sorted; repeated `poll()` retrieves elements in priority order. |
+| A thread-safe collection makes compound operations atomic. | Only operations with explicit atomicity guarantees are atomic; separate calls may require coordination. |
+| A synchronized wrapper automatically makes iteration safe. | External synchronization on the wrapper is required during iteration. |
+| Fail-fast and weakly consistent iterators are the same. | Fail-fast iterators may detect unexpected structural changes and throw `ConcurrentModificationException`; weakly consistent iterators tolerate concurrent updates. |
 
