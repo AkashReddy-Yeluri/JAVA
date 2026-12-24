@@ -1,4 +1,4 @@
-`### LRU
+### LRU
 **_LRU stands for Least Recently Used._**
 
 It is a cache replacement strategy that removes the item which has not been accessed for the longest time when the cache reaches its maximum capacity.
