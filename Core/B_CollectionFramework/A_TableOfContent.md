@@ -13,7 +13,8 @@
 - [Iteration](Iteration.md)
 - [Iteration Terminology](IterationTerminology.md)
 - [Concurrent Collections](ConcurrentCollections.md)
-- 
+- [Collection Utility Methods](UtilityMethods.md)
+- [Choosing collections](ChoosingCollections.md)
 - [Collection Questions](CollectionsQuestions.md)
 
 
