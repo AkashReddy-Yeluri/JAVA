@@ -15,6 +15,7 @@
 - [Concurrent Collections](ConcurrentCollections.md)
 - [Collection Utility Methods](UtilityMethods.md)
 - [Choosing collections](ChoosingCollections.md)
+- [Complete Reference](CompleteReference.md)
 - [Collection Questions](CollectionsQuestions.md)
 
 
