@@ -1459,34 +1459,170 @@ Best use: Fast lookup, frequency counting, grouping and key-based updates.
 ## LinkedHashMap
 Extends HashMap and maintains a linked ordering of entries.
 
+| Feature                      | Behavior                                      |
+|------------------------------|-----------------------------------------------|
+| Default ordering             | Insertion order                               |
+| Optional ordering            | Access order                                  |
+| Null key and values          | One null key and multiple null values allowed |
+| Basic lookup and insertion   | O(1) average                                  |
+| Full iteration               | O(n)                                          |
+| Thread-safe                  | No                                            |
+
+```java
+Map<Integer, String> map = new LinkedHashMap<>();
+
+map.put(3, "C");
+map.put(1, "A");
+map.put(2, "B");
+
+System.out.println(map.keySet()); // [3, 1, 2]
+```
+Updating an existing key does not change its insertion position in the default mode. 
+In access-order mode, operations such as get() move the accessed entry toward the most recently used end
+
+#### LRU cache example
+LRU means Least Recently Used. An access-order LinkedHashMap can evict the least recently used entry when capacity is exceeded.
+
+```java
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+public class LruCache<K, V> extends LinkedHashMap<K, V> {
+
+    private final int maxSize;
+
+    public LruCache(int maxSize) {
+        // true enables access order
+        super(16, 0.75f, true);
+
+        if (maxSize <= 0) {
+            throw new IllegalArgumentException("Size must be positive");
+        }
+
+        this.maxSize = maxSize;
+    }
+
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+        return size() > maxSize;
+    }
+
+    public static void main(String[] args) {
+        LruCache<Integer, String> cache = new LruCache<>(2);
+
+        cache.put(1, "A");
+        cache.put(2, "B");
+
+        // Key 1 becomes the most recently accessed
+        cache.get(1);
+
+        // Key 2 is evicted
+        cache.put(3, "C");
+
+        System.out.println(cache); // {1=A, 3=C}
+    }
+}
+```
+Average get() and put() are O(1). This implementation is not thread-safe.
+
+#### SortedMap, NavigableMap and TreeMap
+SortedMap maintains keys in sorted order. NavigableMap adds methods to find nearby keys and navigate ranges. TreeMap implements both using a red-black tree.
+
+| Method               | Purpose                          | Example                   | Complexity |
+|----------------------|----------------------------------|---------------------------|------------|
+| `firstKey()`         | Returns the smallest key         | `map.firstKey();`         | O(log n)   |
+| `lastKey()`          | Returns the largest key          | `map.lastKey();`          | O(log n)   |
+| `lowerKey(k)`        | Greatest key strictly below k     | `map.lowerKey(20);`       | O(log n)   |
+| `floorKey(k)`        | Greatest key at or below k       | `map.floorKey(20);`       | O(log n)   |
+| `ceilingKey(k)`      | Smallest key at or above k       | `map.ceilingKey(20);`     | O(log n)   |
+| `higherKey(k)`       | Smallest key strictly above k    | `map.higherKey(20);`      | O(log n)   |
+| `pollFirstEntry()`   | Removes and returns smallest entry | `map.pollFirstEntry();` | O(log n)   |
+| `pollLastEntry()`    | Removes and returns largest entry | `map.pollLastEntry();`   | O(log n)   |
+| `descendingMap()`    | Returns a reverse-order view     | `map.descendingMap();`    | O(1)       |
 
 
+```java
+NavigableMap<Integer, String> map = new TreeMap<>();
+
+map.put(10, "A");
+map.put(20, "B");
+map.put(30, "C");
+
+System.out.println(map.floorKey(20));   // 20
+System.out.println(map.lowerKey(20));   // 10
+System.out.println(map.ceilingKey(21)); // 30
+System.out.println(map.higherKey(20));  // 30
+
+System.out.println(map.subMap(10, true, 30, false));
+// {10=A, 20=B}
+```
+
+### Hashtable
+A legacy synchronized map class.
+- Does not allow null keys or values.
+- Synchronizes individual operations.
+- Does not guarantee sorted or insertion order.
+- Average lookup and insertion are O(1), with possible collision and resize costs.
+- A sequence of operations is not automatically atomic just because individual methods are synchronized
+
+```java
+Map<Integer, String> map = new Hashtable<>();
+
+map.put(1, "Java");
+System.out.println(map.get(1)); // Java
+```
+| Feature                | Hashtable                                 | `Collections.synchronizedMap()`                    | ConcurrentHashMap |
+|------------------------|-------------------------------------------|----------------------------------------------------|-------------------|
+| Thread-safe operations | Yes                                       | Yes, through wrapper                              | Yes               |
+| Null keys/values       | No                                        | Depends on backing map                             | No                |
+| Iteration              | Legacy enumerations / fail-fast iterators | External synchronization required during iteration | Weakly consistent |
+| Typical use            | Legacy code                               | Synchronized wrapper around an existing map        | Concurrent access |
 
 
+### ConcurrentHashMap
+A thread-safe map designed for concurrent access.
+- Does not allow null keys or values.
+- Supports concurrent reads and updates.
+- Java 8+ uses techniques including CAS and synchronization at bucket level for updates, rather than locking the entire map for every operation.
+- Iterators are weakly consistent, not fail-fast.
+- Provides atomic per-key operations such as putIfAbsent(), compute() and merge().
+
+```java
+ConcurrentMap<String, Integer> counts = new ConcurrentHashMap<>();
+
+// Atomically update the mapping for this key
+counts.merge("Java", 1, Integer::sum);
+```
+Avoid get() followed by put() for a concurrent increment: two threads could read the same old value and lose an update.
 
 
+| Method                 | Purpose                                   | Typical complexity                |
+|------------------------|-------------------------------------------|-----------------------------------|
+| `putIfAbsent()`        | Atomically insert if the key is absent    | O(1) average                      |
+| `computeIfAbsent()`    | Compute and insert a value if absent      | O(1) average, excluding callback |
+| `merge()`              | Atomically combine values for a key       | O(1) average, excluding callback |
+| `mappingCount()`       | Return estimated mapping count as a long  | O(1) typical                      |
 
+### EnumMap
+A specialized map whose keys must belong to one enum type.
+```java
+enum Status {
+    NEW, IN_PROGRESS, DONE
+}
 
+Map<Status, Integer> counts = new EnumMap<>(Status.class);
 
+counts.put(Status.NEW, 5);
+counts.put(Status.DONE, 10);
 
+System.out.println(counts); // {NEW=5, DONE=10}
+```
 
+- Uses an array-based representation indexed by enum ordinal.
+- Iterates in enum declaration order.
+- Does not allow null keys; allows null values.
+- Basic key operations are O(1).
+- Not thread-safe.
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+Best use: Status counts, configuration and mappings keyed by enum constants.
 
