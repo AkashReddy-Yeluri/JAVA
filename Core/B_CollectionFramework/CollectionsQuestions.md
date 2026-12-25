@@ -1,3 +1,39 @@
+Q: What is the difference between Collection, Collections and Collection Framework?
+
+Answer:
+
+| Term                  | Type          | Purpose                                                |
+|-----------------------|---------------|--------------------------------------------------------|
+| `Collection`          | Interface     | Root interface for most collection types              |
+| `Collections`         | Utility class | Provides static utility methods                        |
+| Collections Framework | Architecture  | Entire framework of interfaces, classes and algorithms |
+
+==========================================================
+
+Q: What is the difference between ArrayList and LinkedList?
+
+Answer: 
+
+ArrayList uses a resizable array, whereas LinkedList uses a doubly linked list. 
+ArrayList is generally better for indexed access and appending; LinkedList supports efficient insertion and removal 
+at its ends or at an already located node.
+
+==========================================================
+
+Q: What is the difference between ArrayList and Vector?
+
+Answer:
+
+| Feature            | ArrayList            | Vector                          |
+|--------------------|----------------------|---------------------------------|
+| Synchronization    | No                   | Individual methods synchronized |
+| Internal structure | Resizable array      | Resizable array                 |
+| Typical growth     | About 50% in OpenJDK | Doubles by default              |
+| Legacy class       | No                   | Yes                             |
+| Modern usage       | Common               | Usually avoided in new code     |
+
+==========================================================
+
 Q: If HashSet and LinkedHashSet both don't allow duplicates, why do we need LinkedHashSet?
 
 Answer:
@@ -437,3 +473,82 @@ The synchronized methods serialize those individual method executions using the 
 
 ==================================================================
 
+Q: What happens when the stack is empty?
+
+Answer:
+
+- Stack.peek() and Stack.pop() throw EmptyStackException.
+- ArrayDeque.peek() returns null.
+- ArrayDeque.pop() throws NoSuchElementException.
+
+==================================================================
+
+Q: How do you reverse a List?
+
+Answer:
+```java
+List<Integer> numbers = new ArrayList<>(Arrays.asList(10, 20, 30));
+
+Collections.reverse(numbers);
+
+System.out.println(numbers); // [30, 20, 10]
+```
+Explanation: Collections.reverse() modifies the supplied list. It does not return a new list. It swaps elements from opposite ends.
+
+Complexity: O(n) time and O(1) auxiliary space for the usual implementations.
+
+
+Q: How would you reverse it without a utility method?😉
+
+Answer:
+```java
+int left = 0;
+int right = numbers.size() - 1;
+
+while (left < right) {
+    Integer temp = numbers.get(left);
+    numbers.set(left, numbers.get(right));
+    numbers.set(right, temp);
+    left++;
+    right--;
+}
+```
+
+==================================================================
+
+Q: How do you find duplicates in a list?
+
+Answer:
+```java
+List<Integer> numbers =
+        Arrays.asList(10, 20, 10, 30, 20, 10);
+
+Set<Integer> seen = new HashSet<>();
+Set<Integer> duplicates = new LinkedHashSet<>();
+
+for (Integer number : numbers) {
+    if (!seen.add(number)) {
+        duplicates.add(number);
+    }
+}
+
+System.out.println(duplicates); // [10, 20]
+```
+Explanation: HashSet.add() returns false when the element is already present. LinkedHashSet keeps the duplicate results in first-detected order.
+
+Complexity: O(n) expected time and O(n) auxiliary space.
+
+
+=====================================================================
+
+Q: What is the difference between putIfAbsent, computeIfAbsent, computeIfPresent, compute and merge?
+
+Answer;
+
+| Method             | Behavior                                                                                       |
+|--------------------|------------------------------------------------------------------------------------------------|
+| `putIfAbsent()`    | Associates the supplied value if the key is absent or mapped to null.                           |
+| `computeIfAbsent()`| Computes and associates a value if the key is absent or mapped to null.                        |
+| `computeIfPresent()` | Recomputes the value only if the key is mapped to a non-null value.                           |
+| `compute()`        | Recomputes using the key and current value, which may be null if absent or mapped to null.      |
+| `merge()`          | Uses the supplied non-null value if absent or mapped to null; otherwise combines the two values. |
