@@ -17,5 +17,3 @@
 - [Choosing collections](ChoosingCollections.md)
 - [Complete Reference](CompleteReference.md)
 - [Collection Questions](CollectionsQuestions.md)
-
-
