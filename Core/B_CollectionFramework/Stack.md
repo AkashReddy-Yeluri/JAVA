@@ -17,8 +17,8 @@ chocolates.push("Snickers");
 chocolates.push("KitKat");
 
 // chelli steals chocolates
-System.out.println(chocolates.pop()); // Snickers
 System.out.println(chocolates.pop()); // KitKat
+System.out.println(chocolates.pop()); // Snickers
 ```
 The lesson:
 
