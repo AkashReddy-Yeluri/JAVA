@@ -5,4 +5,6 @@
 - [Variable arguments](Varags.md)
 - [Enums and Annotations](EnumsAndAnnotations.md)
 - [Reflection](Reflection.md)
+- [Serialization](Seriaization.md)
+- [Copying and Cloning](CopyingAndCloning.md)
 
