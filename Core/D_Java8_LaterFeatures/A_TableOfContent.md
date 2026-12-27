@@ -2,7 +2,7 @@
 
 - [Lambda Expressions](LambdaExpressions)
 - [Functional Interfaces](FunctionalInterfaces.md)
-- [Method reference]()
+- [Method reference](MethodReferences.md)
 - [Stream API]()
 - [Stream transformations]()
 - [Stream results]()
