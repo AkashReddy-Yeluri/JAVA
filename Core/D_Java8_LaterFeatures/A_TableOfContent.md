@@ -3,7 +3,7 @@
 - [Lambda Expressions](LambdaExpressions)
 - [Functional Interfaces](FunctionalInterfaces.md)
 - [Method reference](MethodReferences.md)
-- [Stream API]()
+- [Stream API](StreamAPI.md)
 - [Stream transformations]()
 - [Stream results]()
 - [Grouping & Partitioning]()
