@@ -5,7 +5,7 @@
 - [Method reference](MethodReferences.md)
 - [Stream API](StreamAPI.md)
 - [Stream transformations](StreamTransformations.md)
-- [Stream results]()
+- [Stream results](StreamResults.md)
 - [Advance Collectors](AdvanceCollectors.md)
 - [Optional]()
 - [Interface evolution]()

@@ -202,6 +202,243 @@ Collectors.minBy(
 Interview point: minBy() and maxBy() are useful when we want the actual object, not just its minimum or maximum numeric value.
 
 ### partitioningBy() – Divide elements into two groups
+partitioningBy() divides a stream into exactly two groups based on a predicate:
+- true – elements satisfying the condition.
+- false – elements not satisfying the condition.
+
+Syntax:
+```java
+Collectors.partitioningBy(predicate)
+```
+The result is always a:
+```java
+Map<Boolean, List<T>>
+```
+
+Example: Partition orders by whether they are high-value orders
+
+Let's consider orders worth at least ₹5,000 as high-value orders.
+```java
+Map<Boolean, List<Order>> partitionedOrders =
+    orders.stream()
+          .collect(Collectors.partitioningBy(
+              order -> order.getAmount() >= 5000
+          ));
+```
+Conceptual result:
+```java
+{
+    true  = [Order 101, Order 103],
+    false = [Order 102, Order 104, Order 105]
+}
+```
+Access each partition:
+```java
+List<Order> highValueOrders = partitionedOrders.get(true);
+
+List<Order> regularOrders = partitionedOrders.get(false);
+```
+
+partitioningBy() with downstream collectors
+
+We can calculate a count for each partition.
+```java
+Map<Boolean, Long> orderCount =
+    orders.stream()
+          .collect(Collectors.partitioningBy(
+              order -> order.getAmount() >= 5000,
+              Collectors.counting()
+          ));
+```
+Result:
+```java
+{
+    true=2,
+    false=3
+}
+```
+
+### groupingBy() vs partitioningBy()
+
+| `groupingBy()`                           | `partitioningBy()`                     |
+|------------------------------------------|----------------------------------------|
+| Can create multiple groups               | Creates exactly two groups             |
+| Uses a classifier function               | Uses a predicate                        |
+| Key can be a String, Integer, enum, etc. | Key is Boolean                         |
+| Example: Group by order status           | Example: High-value vs regular orders  |
+
+When should we use which?
+- Use groupingBy() when there are multiple possible categories.
+- Use partitioningBy() when the requirement is a true/false division
+
+### mapping() – Transform elements while collecting
+
+What is mapping()?
+
+mapping() is a downstream collector that transforms each element before passing it to another collector.
+
+Syntax:
+```java
+Collectors.mapping(
+    mapperFunction,
+    downstreamCollector
+)
+```
+Example: Group orders by status but collect only order IDs
+
+Without mapping():
+```java
+Map<String, List<Order>> result =
+    orders.stream()
+          .collect(Collectors.groupingBy(Order::getStatus));
+```
+
+With mapping():
+```java
+Map<String, List<Integer>> orderIdsByStatus =
+    orders.stream()
+          .collect(Collectors.groupingBy(
+              Order::getStatus,
+              Collectors.mapping(
+                  Order::getId,
+                  Collectors.toList()
+              )
+          ));
+```
+
+Output:
+```text
+{
+    PAID=[101, 103],
+    PENDING=[102, 105],
+    CANCELLED=[104]
+}
+```
+_**Why is this useful?**_
+
+We can group by one field while collecting another field.
+
+This is very common when preparing reports and API response data.
+
+### filtering() – Filter elements during collection
+Collectors.filtering() is a downstream collector that filters elements before passing them to another collector.
+
+It was introduced in Java 9, not Java 8.
+
+Example: Count paid orders with an amount above ₹4,000 for each status
+```java
+Map<String, Long> result =
+    orders.stream()
+          .collect(Collectors.groupingBy(
+              Order::getStatus,
+              Collectors.filtering(
+                  order -> order.getAmount() > 4000,
+                  Collectors.counting()
+              )
+          ));
+```
+Conceptually, this first creates groups by status, then counts only qualifying orders within each group.
+
+One important distinction:
+
+Filtering before grouping:
+```java
+orders.stream()
+      .filter(order -> order.getAmount() > 4000)
+      .collect(Collectors.groupingBy(Order::getStatus));
+```
+This excludes groups that have no qualifying elements.
+
+Filtering as a downstream collector:
+```java
+orders.stream()
+      .collect(Collectors.groupingBy(
+          Order::getStatus,
+          Collectors.filtering(
+              order -> order.getAmount() > 4000,
+              Collectors.toList()
+          )
+      ));
+```
+This can retain a group with an empty list if that group existed in the original input.
+
+That difference is particularly useful when generating reports where every category should be represented
+
+### summarizingInt()/ summarizingLong()/ summarizingDouble()
+Sometimes we need several statistics together:
+- Count
+- Sum
+- Minimum
+- Maximum
+- Average
+
+Instead of writing separate collectors for each statistic, Java provides summarizing collectors.
+
+Example: Generate order amount statistics
+```java
+DoubleSummaryStatistics statistics =
+    orders.stream()
+          .collect(Collectors.summarizingDouble(
+              Order::getAmount
+          ));
+```
+We can access:
+```java
+System.out.println(statistics.getCount());
+System.out.println(statistics.getSum());
+System.out.println(statistics.getMin());
+System.out.println(statistics.getMax());
+System.out.println(statistics.getAverage());
+```
+
+For our sample data:
+
+| Statistic | Result |
+|-----------|--------|
+| Count     | 5      |
+| Sum       | 21,000 |
+| Minimum   | 2,000  |
+| Maximum   | 7,000  |
+| Average   | 4,200  |
 
 
+The other variations are:
+- summarizingInt() returns IntSummaryStatistics.
+- summarizingLong() returns LongSummaryStatistics.
+- summarizingDouble() returns DoubleSummaryStatistics.
+
+### collectingAndThen() – Apply a final transformation
+
+What is collectingAndThen()?
+
+It performs a collection operation and then applies another function to the completed result.
+
+Syntax:
+```java
+Collectors.collectingAndThen(
+    downstreamCollector,
+    finishingFunction
+)
+```
+
+Example: Collect unique order IDs and make the list unmodifiable
+```java
+List<Integer> orderIds =
+    orders.stream()
+          .map(Order::getId)
+          .collect(Collectors.collectingAndThen(
+              Collectors.toList(),
+              Collections::unmodifiableList
+          ));
+```
+The resulting list cannot be modified. if we try to do
+```java
+orderIds.add(106);
+```
+we will get UnsupportedOperationException
+
+Other useful scenarios include:
+- Collecting values and calculating a final summary.
+- Collecting a set and converting it into another data structure.
+- Collecting a list and exposing an unmodifiable view.
 
