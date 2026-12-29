@@ -7,7 +7,7 @@
 - [Stream transformations](StreamTransformations.md)
 - [Stream results](StreamResults.md)
 - [Advance Collectors](AdvanceCollectors.md)
-- [Optional]()
+- [Optional](Optional.md)
 - [Interface evolution]()
 - [Date and Time API]()
 - [Modern Java features]()
