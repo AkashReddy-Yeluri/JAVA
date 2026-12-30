@@ -6,5 +6,10 @@
 - [Enums and Annotations](EnumsAndAnnotations.md)
 - [Reflection](Reflection.md)
 - [Serialization](Seriaization.md)
-- [Copying and Cloning](CopyingAndCloning.md)
 
+Yet to complete
+- [Copying and Cloning](CopyingAndCloning.md)
+- [Nested classes]()
+- [Java memory model(basics)]()
+- [Garbage collection]()
+- [Reference types]()
